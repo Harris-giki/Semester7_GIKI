@@ -9,8 +9,15 @@ CS424L/
 ├── Lab2/      numeric constants, identifiers (comments removed), C tokenizer
 ├── Lab3/      predictive (recursive-descent) parsers for expressions and statements
 ├── Lab4/      declarations and scopes as a syntax-directed translation
-└── Lab5/      three-address code for if / while / do-while
+├── Lab5/      three-address code for if / while / do-while
+├── Lab6/      parsing through Bison (calculator: + - * / and brackets)
+├── Lab7/      Bison with ambiguous grammars and precedence (+ - * / ^ on ints and floats)
+├── reports/   lab reports (Word / PDF)
+├── submissions/  zip files as submitted
+└── resources/ lab manual (CS424-L Manual.pdf) and report submission format
 ```
+
+Labs 1–5 are plain C. Labs 6 and 7 use Bison and Flex: see `Lab6/README.txt` and `Lab7/README.txt` for build commands.
 
 ## Requirements
 
@@ -24,7 +31,9 @@ You need a C compiler (gcc or clang) and `make`.
 
 Check that it works with `gcc --version` and `make --version`.
 
-Every lab folder has a `Makefile`:
+Labs 6 and 7 also need `bison` and `flex` (`brew install bison flex` on macOS, `sudo apt install bison flex` on Ubuntu).
+
+Labs 1–5 each have a `Makefile`:
 
 ```bash
 make        # compile every program in that lab

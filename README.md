@@ -1,6 +1,27 @@
 # Semester7_GIKI
 
-Course work for Semester 7 at GIKI.
+Course work for Semester 7 (Fall 2026) at GIKI. Each course has its own folder named by its course code.
 
-- [CS424L – Compiler Construction Lab](CS424L/README.md)
-- [CS442 – Advanced Database Management Systems](CS442/)
+| Folder | Course | What's inside |
+|--------|--------|---------------|
+| [CS424L](CS424L/README.md) | Compiler Construction Lab | Lab solutions in C / Bison / Flex, lab reports, submissions, lab manual |
+| [CS442](CS442/README.md) | Advanced Database Management Systems | Assignments (BusTub, C++), lecture slides |
+| [CS417](CS417/README.md) | Parallel and Distributed Computing | Assignments |
+| [FYP](FYP/README.md) | Final Year Project | Placeholder: material kept private for now |
+
+## Layout
+
+```
+CS424L/
+├── Lab1 … Lab7/   source code (Lab6/7 also have screenshots)
+├── reports/       lab reports (Word / PDF)
+├── submissions/   zip files as submitted
+└── resources/     lab manual and submission format
+CS442/
+├── assignment1/   concurrent Robin Hood hash set (BusTub)
+├── assignment2/   in progress
+└── slides/        lecture slides
+CS417/
+└── assignments/
+FYP/               placeholder only
+```
