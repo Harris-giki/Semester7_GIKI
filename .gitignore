@@ -1,4 +1,7 @@
 # compiled programs
+*.pyc
+__pycache__/
+.venv/
 *.o
 *.a
 build/
