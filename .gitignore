@@ -1,5 +1,7 @@
 # compiled programs
 *.o
+*.a
+build/
 CS424L/Lab1/q1_identifiers
 CS424L/Lab1/q2_numbers
 CS424L/Lab1/q3_word_count
