@@ -14,3 +14,17 @@ CS424L/Lab3/q2_stmt_parser
 CS424L/Lab4/scope_parser
 CS424L/Lab5/translator
 .DS_Store
+
+# bison / flex generated files
+*.tab.c
+*.tab.h
+lex.yy.c
+*.output
+
+# Office lock files
+~$*
+
+# Local-only folders: never pushed
+Sem7/
+FYP/*
+!FYP/README.md
