@@ -4,7 +4,7 @@
 - Assignment 02 (`assignment2`): in progress.
 - `slides/`: lecture slides (CMU 15-445/645 Database Systems, Fall 2025, which the course follows).
 
-Course textbook: *Database System Concepts*, 7th ed. (Silberschatz, Korth, Sudarshan). Not included here, since it is copyrighted.
+- `book/ADMS-7th.pdf`: course textbook, *Database System Concepts*, 7th ed. (Silberschatz, Korth, Sudarshan).
 
 Build and run the assignment's tests:
 
