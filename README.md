@@ -5,8 +5,9 @@ Course work for Semester 7 (Fall 2026) at GIKI. Each course has its own folder n
 | Folder | Course | What's inside |
 |--------|--------|---------------|
 | [CS424L](CS424L/README.md) | Compiler Construction Lab | Lab solutions in C / Bison / Flex, lab reports, submissions, lab manual |
-| [CS442](CS442/README.md) | Advanced Database Management Systems | Assignments (BusTub, C++), lecture slides |
+| [CS442](CS442/README.md) | Advanced Database Management Systems | Assignments (BusTub, C++), lecture slides, textbook |
 | [CS417](CS417/README.md) | Parallel and Distributed Computing | Assignments |
+| [CS493](CS493/README.md) | CS493 | Presentation 1 (research paper presentation) |
 | [FYP](FYP/README.md) | Final Year Project | Placeholder: material kept private for now |
 
 ## Layout
@@ -20,8 +21,11 @@ CS424L/
 CS442/
 ├── assignment1/   concurrent Robin Hood hash set (BusTub)
 ├── assignment2/   in progress
-└── slides/        lecture slides
+├── slides/        lecture slides
+└── book/          course textbook
 CS417/
 └── assignments/
+CS493/
+└── Presentation_1.pdf
 FYP/               placeholder only
 ```
