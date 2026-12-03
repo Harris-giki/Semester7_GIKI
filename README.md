@@ -4,6 +4,7 @@ Course work for Semester 7 (Fall 2026) at GIKI. Each course has its own folder n
 
 | Folder | Course | What's inside |
 |--------|--------|---------------|
+| [CS424](CS424/README.md) | Compiler Construction | Semester project: NovaC mini compiler in Python (PLY), report, viva notes |
 | [CS424L](CS424L/README.md) | Compiler Construction Lab | Lab solutions in C / Bison / Flex, lab reports, submissions, lab manual |
 | [CS442](CS442/README.md) | Advanced Database Management Systems | Assignments (BusTub, C++), lecture slides, textbook |
 | [CS417](CS417/README.md) | Parallel and Distributed Computing | Assignments |
@@ -13,6 +14,8 @@ Course work for Semester 7 (Fall 2026) at GIKI. Each course has its own folder n
 ## Layout
 
 ```
+CS424/
+└── Semester_Project/  NovaC compiler (Python), docs/ has report + viva notes
 CS424L/
 ├── Lab1 … Lab7/   source code (Lab6/7 also have screenshots)
 ├── reports/       lab reports (Word / PDF)
