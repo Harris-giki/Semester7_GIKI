@@ -1,0 +1,10 @@
+i=10;
+s=0;
+while(i-1){
+s=s+i*2;
+i=i-1;
+}
+do
+n=n/2;
+while(n-1);
+while(x) {}
