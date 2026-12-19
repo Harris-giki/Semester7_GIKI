@@ -1,0 +1,10 @@
+if(a<b||c<d)
+x=1;
+if(a<b&&c<d||e<f)
+x=2;
+if(!(a<b))
+x=3;
+if(!(a<b&&c<d))
+x=4;
+if(a+b<c*d||!(e==f))
+x=5;

@@ -1,0 +1,6 @@
+int i;
+float f;
+i=f;
+i=2.5+i;
+j=1;
+int i;

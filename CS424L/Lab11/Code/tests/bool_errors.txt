@@ -1,0 +1,8 @@
+bool x;
+int i;
+float f;
+x=1;
+x=f;
+x=i+x;
+if(y)
+i=1;

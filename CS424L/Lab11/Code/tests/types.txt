@@ -1,0 +1,10 @@
+int i;
+float f;
+i=5;
+f=2.5;
+f=i;
+f=i*2+f;
+i=i/2;
+f=(i+1)*f;
+if(f<i || i==3)
+i=0;

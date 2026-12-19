@@ -1,0 +1,8 @@
+float a;
+int b;
+int c;
+b=2;
+c=3;
+a=b+c;
+if(a+b<c && b+2<3)
+b=3;

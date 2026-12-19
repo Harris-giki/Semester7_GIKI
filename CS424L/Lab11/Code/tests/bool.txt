@@ -1,0 +1,19 @@
+bool x;
+bool y;
+int i;
+float f;
+x=true;
+y=false;
+i=x;
+f=x+1.5;
+i=x+y;
+if(x)
+i=1;
+if(i)
+i=2;
+if(f*2)
+f=0.5;
+if(x && i<10)
+y=x;
+if(!y)
+y=true;
