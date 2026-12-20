@@ -1,6 +1,7 @@
 # Build:  make            (or: make CXX=g++  on Linux)
 # Test:   make test
 # Bench:  make bench      (full experiment set, see bench/run_all.sh)
+# Report: make report     (report/report.tex -> report/report.pdf)
 #
 # macOS: Apple clang has no OpenMP, so we default to Homebrew GCC
 # (brew install gcc). Linux: plain g++ works.
@@ -39,7 +40,11 @@ test: build/check
 bench: build/bench
 	sh bench/run_all.sh
 
+# IEEE-format report (needs tectonic: brew install tectonic)
+report: report/report.tex
+	cd report && tectonic -X compile report.tex
+
 clean:
 	rm -rf build
 
-.PHONY: all test bench clean
+.PHONY: all test bench report clean

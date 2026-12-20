@@ -1,0 +1,474 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{Parallel Dense Matrix Multiplication with OpenMP on a Heterogeneous Multicore CPU\\
+{\large CS417 Parallel and Distributed Computing --- Semester Project Report}\\
+{\normalsize Instructor: Waheed Ahmad}}
+
+\author{
+\IEEEauthorblockN{Muhammad Haris}
+\IEEEauthorblockA{Reg.\ No.\ 2023428\\
+Faculty of Computer Science\\ and Engineering\\
+GIK Institute, Topi, Pakistan}
+\and
+\IEEEauthorblockN{Muhammad Bilal Shaikh}
+\IEEEauthorblockA{Reg.\ No.\ 2023802\\
+Faculty of Computer Science\\ and Engineering\\
+GIK Institute, Topi, Pakistan}
+\and
+\IEEEauthorblockN{Raja Bilal Khurram}
+\IEEEauthorblockA{Reg.\ No.\ 2023591\\
+Faculty of Computer Science\\ and Engineering\\
+GIK Institute, Topi, Pakistan}
+}
+
+\maketitle
+
+\begin{abstract}
+We parallelise dense single-precision matrix multiplication \(C = A \times B\) with OpenMP and
+compare two ways of partitioning the work (whole rows vs.\ square tiles of the output) and two
+OpenMP schedules (static vs.\ dynamic) on an Apple M4 with 4 performance and 6 efficiency
+cores. A test suite of 265 checks, including exact integer tests and the uneven-partition test
+PDCRemainder-737, confirms that every parallel configuration reproduces the serial reference.
+Using the median of five runs against a cache-friendly serial baseline, the best configuration
+(128\(\times\)128 tiles, dynamic schedule) reaches a 4.54\(\times\) speedup at \(n=2048\) and
+3.91\(\times\) at \(n=4096\) on 10 threads. Row partitioning keeps up at \(n=2048\)
+(4.14\(\times\)) but drops to 2.53\(\times\) at \(n=4096\) because it re-reads all of \(B\) for every
+row and hits the memory bandwidth limit. We show which design questions could only be settled
+by measurement: whether tiling helps at all, the tile size, and the source of a superlinear
+speedup at \(n=737\).
+\end{abstract}
+
+\begin{IEEEkeywords}
+OpenMP, matrix multiplication, cache blocking, loop scheduling, heterogeneous cores, memory bandwidth
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+
+Dense matrix multiplication is a standard parallel workload: it is compute-heavy
+(\(2n^3\) floating-point operations on \(3n^2\) values), every output element can be computed
+independently, and yet its speed depends heavily on how data moves through the cache. That
+makes the split of work a real design decision rather than a formality.
+
+We implemented a serial reference and an OpenMP version in C++17, verified them against each
+other on normal, uneven and boundary inputs, and measured two input sizes at three thread
+counts as required by the project brief. We compare two partitioning strategies and two
+scheduling policies on the same workload and explain the main bottleneck. The test machine is
+heterogeneous (fast and slow cores), which makes load balancing and scheduling visible in the
+results.
+
+% ---------------------------------------------------------------------------
+\section{Problem and Workload}
+
+We compute \(C = A \times B\) for square \(n \times n\) matrices of 32-bit floats stored
+row-major, element \((i,j)\) at index \(i\cdot n + j\):
+\begin{equation}
+C_{ij} = \sum_{k=0}^{n-1} A_{ik} B_{kj}.
+\end{equation}
+At \(n=4096\) one product is 137.4~GFLOP over 192~MiB of data, far larger than any cache on
+the machine. Inputs are uniform random floats in \([-1,1]\) from a Mersenne Twister with
+seed 2026, generated outside the timed region.
+
+% ---------------------------------------------------------------------------
+\section{Implementations and Parallel Design}
+
+\subsection{Versions}
+\begin{itemize}
+\item \textbf{naive}: textbook \code{i-j-k} loop. It reads \(B\) down a column (stride \(n\));
+kept only to show the effect of loop order.
+\item \textbf{serial}: \code{i-k-j} loop that adds \(A_{ik}\cdot\) (row \(k\) of \(B\)) into
+row \(i\) of \(C\), so \(B\) and \(C\) are read along rows and the inner loop vectorises.
+This is the \emph{reference output and the speedup baseline}.
+\item \textbf{rows}: the same \code{i-k-j} loop with \code{\#pragma omp parallel for} over rows of \(C\).
+\item \textbf{tiled}: \(C\) is split into \(T\times T\) tiles; \code{omp for collapse(2)} runs
+over the tile grid. Each thread accumulates its tile from \(T\)-wide strips of \(A\) and \(B\)
+in a private buffer (cache blocking \cite{goto}) and then copies the finished tile into \(C\).
+\end{itemize}
+Using \code{i-k-j} for the baseline is deliberate: with the naive loop as baseline part of the
+``speedup'' would come from loop order rather than threads (Section~\ref{sec:looporder}).
+
+\subsection{Partitioning, Data Ownership and Dependencies}
+\begin{itemize}
+\item \emph{Shared, read-only}: \(A\) and \(B\). No protection needed.
+\item \emph{Shared, written}: \(C\), split into disjoint pieces (rows or tiles), each with
+exactly one owner thread. No element is written by two threads, so there are no data races
+and no locks, critical sections or atomics.
+\item \emph{Private}: loop indices, tile bounds, the scalar \(A_{ik}\), and in \code{tiled} one
+\(T\times T\) accumulation buffer per thread (64~KiB at \(T=128\)), allocated once when the
+team starts.
+\item \emph{Dependencies}: \(C_{ij}\) depends on row \(i\) of \(A\) and column \(j\) of \(B\)
+but on no other element of \(C\). The only true dependency is the running sum over \(k\).
+We never split \(k\) across threads, so no reduction is needed; splitting it would make several
+threads add into the same \(C_{ij}\).
+\item \emph{Edges}: tile height and width are clamped with \code{std::min(T, n - start)}, so
+\(n\) need not be a multiple of \(T\) or of the thread count.
+\item \emph{Assembly}: there is no gather step. \code{rows} writes directly into \(C\);
+\code{tiled} copies each finished tile (\code{memcpy}, one tile row at a time) into its final
+place. The implicit barrier at the end of the loop guarantees \(C\) is complete on return.
+\end{itemize}
+
+\subsection{OpenMP Operations Used}
+\code{parallel for} creates the team and splits the row loop (\code{rows}); \code{parallel} +
+\code{for} lets each thread allocate its private buffer before the tile loop is split
+(\code{tiled}); \code{collapse(2)} merges the two tile loops into one pool of \((n/T)^2\) tasks;
+\code{num\_threads(t)} fixes the team size; \code{schedule(runtime)} with
+\code{omp\_set\_schedule()} selects \code{static} or \code{dynamic} without duplicating the
+loops \cite{openmp}; \code{omp\_get\_wtime()} times each run. With the default chunk size,
+\code{static} gives each thread one contiguous block of \(\approx\)iterations/threads, while
+\code{dynamic} hands out one row or tile at a time on demand.
+
+\subsection{Communication and Transfer Cost}
+As a shared-memory program there is no message passing or host--device copy. Its equivalents
+are thread-team start-up, the end-of-loop barrier, the per-chunk bookkeeping of dynamic
+scheduling and the memory traffic of all cores pulling \(A\) and \(B\) through shared caches.
+All of these are inside the timed region.
+
+\subsection{Development Note: Removing Aliasing Checks}
+Our first \code{tiled} version wrote straight into \(C\). GCC's vectorisation report
+(\code{-fopt-info-vec}) showed that it had to add a run-time check that \(C\) does not overlap
+\(B\) around \emph{every} \(T\)-wide inner loop. At \(T=64\), \(n=2048\), 10 threads it took
+0.197~s (2.9\(\times\)), slower than \code{rows} (0.143~s), and with 2 threads it was slower than
+serial. Accumulating into a private \code{\_\_restrict} buffer removed the checks: a re-test
+gave 0.140~s at \(T=64\) and 0.114~s at \(T=128\).
+
+% ---------------------------------------------------------------------------
+\section{Correctness Verification}
+
+\code{tests/check.cpp} runs 265 checks; all pass (\code{results/correctness.txt}).
+\emph{Integer tests} use whole numbers in \([-4,4]\): every partial sum is an integer below
+\(2^{24}\), so float arithmetic is exact and results must match \emph{bit for bit}.
+\emph{Floating-point tests} use values in \([-1,1]\) with tolerance
+\(|c_{par}-c_{ser}| \le 10^{-3} + 10^{-3}|c_{ser}|\) and no NaN/Inf; the serial result is
+itself checked against a double-precision reference. Because every version sums each element in
+the same \(k\) order and we compile with \code{-ffp-contract=off}, all float tests were also
+bit-identical. \(C\) is filled with a sentinel before every parallel run so a skipped element
+cannot pass by accident. Every case runs for both strategies, both schedules, threads
+\(\{1,2,3,4,7,10\}\) and tiles \(\{32,64,128\}\) (fewer for large normal cases).
+
+\begin{table}[t]
+\caption{Correctness Test Groups}
+\label{tab:tests}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.27\columnwidth}p{0.65\columnwidth}@{}}
+\toprule
+Group & Cases and purpose \\
+\midrule
+Normal & \(n=256, 512\) random; 512 integer; 512 identity (\(B=I \Rightarrow C=A\)) \\
+\textbf{PDCRemainder-737}\newline (uneven partition) & \(n=737=11\times67\), random and integer.
+4 threads get 184/184/184/185 rows; 10 threads 73 or 74; \(T=32\) leaves a 1-wide last tile,
+\(T=64\) a 33-wide one, \(T=128\) gives only 36 tiles with a 97-wide edge \\
+Boundary & \(n=1\); \(n=2\) with 10 threads; \(n=3\) with \(T=1,2,64\); \(n=63,64,65\) with
+\(T=64\); \(n=129\) with \(T=128\); invalid input must throw \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To confirm the tests can catch bugs, we deliberately broke the edge-tile clamp
+(\code{cols = min(T, n-c0-1)}): 160 of 265 checks failed, i.e.\ every \code{tiled}
+configuration, while the \code{rows} checks, which do not use that code, still passed. In the
+benchmarks the output of every timed configuration was also compared with the serial result;
+all matched.
+
+% ---------------------------------------------------------------------------
+\section{Experimental Setup}
+
+\begin{table}[t]
+\caption{Hardware, Software and Protocol}
+\label{tab:setup}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{0.24\columnwidth}p{0.68\columnwidth}@{}}
+\toprule
+CPU & Apple M4, 4 performance + 6 efficiency cores (10 threads) \\
+Memory & 16~GB unified, \(\approx\)120~GB/s \cite{applem4} \\
+Caches & L1d 64~KiB/core; L2 16~MiB (P-cores), 4~MiB (E-cores) \\
+OS / compiler & macOS (Darwin 25); GCC 15.2, \code{-O3 -march=native -fopenmp -ffp-contract=off} \\
+Repetitions & 1 untimed warm-up + 5 timed runs (7 at \(n=737\)), serial included \\
+Metrics & speedup = median serial / median parallel; efficiency = speedup / threads;
+GFLOP/s = \(2n^3\)/median \\
+Outlier & run \(>\)25\% away from its median (counted, not removed) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All experiments are run by \code{bench/run\_all.sh} with a 30~s pause between them so the
+fanless laptop can cool, and each measures its own serial baseline:
+\textbf{E4} tile sweep (\(T=16\ldots512\), run first; it chose \(T=128\));
+\textbf{E1} main matrix, \(n\in\{2048,4096\}\) \(\times\) threads \(\{2,4,10\}\) \(\times\)
+\{rows, tiled\} \(\times\) \{static, dynamic\};
+\textbf{E2} PDCRemainder-737 at 2, 4, 10 threads with \(T\in\{32,128\}\);
+\textbf{E3} thread scaling 1--10 at \(n=2048\);
+\textbf{E5} naive vs.\ serial loop order;
+\textbf{E6} one thread at \(n=737\).
+Full per-configuration tables (median, min, max, efficiency, GFLOP/s, outliers) are in
+\code{results/tables.md}.
+
+% ---------------------------------------------------------------------------
+\section{Results}
+
+\begin{table*}[t]
+\caption{E1: Speedup vs.\ Serial (Median of 5 Runs), Tile \(T=128\)}
+\label{tab:main}
+\centering
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{\(n=2048\) (serial 0.575~s)} & \multicolumn{3}{c}{\(n=4096\) (serial 5.165~s)} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Strategy & Schedule & 2 thr & 4 thr & 10 thr & 2 thr & 4 thr & 10 thr & median at 10 thr (2048 / 4096) \\
+\midrule
+rows  & static  & 1.59 & 2.60 & 4.14 & 1.52 & 1.72 & 2.32 & 0.139 s / 2.231 s \\
+rows  & dynamic & 1.55 & 2.49 & 3.72 & 1.36 & 1.91 & 2.53 & 0.155 s / 2.043 s \\
+tiled & static  & 1.34 & 2.84 & 4.29 & 1.61 & 2.76 & \textbf{4.01} & 0.134 s / 1.289 s \\
+tiled & dynamic & \textbf{1.77} & \textbf{3.05} & \textbf{4.54} & \textbf{1.79} & \textbf{2.90} & 3.91 & 0.127 s / 1.322 s \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{fig1_speedup_main.png}
+\caption{E1: speedup of each strategy and schedule at 2, 4 and 10 threads.}
+\label{fig:main}
+\end{figure*}
+
+\begin{table}[t]
+\caption{E2: PDCRemainder-737 Speedup (Serial 31.8~ms, 7 Runs)}
+\label{tab:737}
+\centering
+\footnotesize
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Strategy & Schedule & 2 thr & 4 thr & 10 thr \\
+\midrule
+rows & static & 1.89 & 3.08 & 4.86 \\
+rows & dynamic & 1.29 & 2.47 & 3.71 \\
+tiled \(T{=}32\) & static & 2.18 & 3.80 & 4.63 \\
+tiled \(T{=}32\) & dynamic & 1.91 & 4.02 & 5.92 \\
+tiled \(T{=}128\) & static & 3.40 & 5.32 & 6.55 \\
+tiled \(T{=}128\) & dynamic & 3.18 & 5.69 & \textbf{7.96} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_thread_scaling.png}
+\caption{E3: thread scaling at \(n=2048\). Shaded: threads 5--10, which also run on efficiency cores.}
+\label{fig:scaling}
+\end{figure}
+
+\begin{table}[t]
+\caption{E4: Tile Size Trade-off (10 Threads, Dynamic)}
+\label{tab:tiles}
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+\(T\) & tasks (\(n{=}2048\)) & buffer/thread & \(n{=}2048\) & \(n{=}4096\) \\
+\midrule
+16 & 16{,}384 & 1 KiB & 2.46\(\times\) & 2.25\(\times\) \\
+32 & 4{,}096 & 4 KiB & 3.13\(\times\) & 2.80\(\times\) \\
+64 & 1{,}024 & 16 KiB & 3.84\(\times\) & 3.71\(\times\) \\
+\textbf{128} & \textbf{256} & \textbf{64 KiB} & \textbf{4.75\(\times\)} & \textbf{4.01\(\times\)} \\
+256 & 64 & 256 KiB & 4.16\(\times\) & 3.22\(\times\) \\
+512 & 16 & 1 MiB & 3.57\(\times\) & 2.84\(\times\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig3_tile_size.png}
+\caption{E4: throughput vs.\ tile size.}
+\label{fig:tiles}
+\end{figure}
+
+\begin{table}[t]
+\caption{E5 and E6: Single-Thread Effects (Median Time)}
+\label{tab:single}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Version & \(n\) & time & vs.\ serial \\
+\midrule
+serial \code{i-k-j} & 1024 & 0.076 s & 1.00\(\times\) \\
+naive \code{i-j-k} & 1024 & 0.900 s & 11.8\(\times\) slower \\
+serial \code{i-k-j} & 2048 & 0.601 s & 1.00\(\times\) \\
+naive \code{i-j-k} & 2048 & 10.393 s & 17.3\(\times\) slower \\
+\midrule
+serial & 737 & 31.8 ms & 1.00\(\times\) \\
+rows, 1 thread & 737 & 31.8 ms & 1.00\(\times\) \\
+tiled \(T{=}32\), 1 thread & 737 & 27.0 ms & 1.18\(\times\) faster \\
+tiled \(T{=}128\), 1 thread & 737 & 16.5 ms & 1.93\(\times\) faster \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig4_PDCRemainder-737.png}
+\caption{E2: median times for PDCRemainder-737; dashed line is the serial median.}
+\label{fig:737}
+\end{figure}
+
+Table~\ref{tab:main} and Fig.~\ref{fig:main} give the main results, Table~\ref{tab:737} and
+Fig.~\ref{fig:737} the uneven partition, Fig.~\ref{fig:scaling} the scaling curve,
+Table~\ref{tab:tiles} and Fig.~\ref{fig:tiles} the tile sweep, and Table~\ref{tab:single} the
+single-thread experiments. Every configuration produced the correct result.
+
+% ---------------------------------------------------------------------------
+\section{Analysis}
+
+\subsection{Serial vs.\ Parallel: Speedup and Trends}
+Speedup grows with threads but stays well below ideal: 1.6--1.8\(\times\) with 2 threads
+(efficiency 80--89\%), 2.8--3.1\(\times\) with 4 (69--76\%), and about 4--4.5\(\times\) with 10
+(39--45\%). Fig.~\ref{fig:scaling} shows the bend after 4 threads, where extra threads land on
+efficiency cores: from 4 to 10 threads (tiled, dynamic, \(n=2048\)) speedup only rises from
+2.91\(\times\) to 4.17\(\times\), so the six E-cores together add about 1.3 serial runs, roughly a
+fifth of a serial run each. Even 4 P-cores give only 2.9\(\times\); the serial baseline runs one
+core at its highest clock, while four busy cores share one L2 and (we believe) clock lower.
+We could not read the clock from user space, so this is an explanation, not a measurement.
+
+Across sizes the strategies diverge: from \(n=2048\) to \(4096\) at 10 threads, \code{tiled}
+keeps most of its speedup (4.54\(\to\)3.91\(\times\) dynamic, 4.29\(\to\)4.01\(\times\) static) while
+\code{rows} loses almost half (4.14\(\to\)2.32\(\times\) static, 3.72\(\to\)2.53\(\times\) dynamic).
+
+\subsection{Design Choice 1: Row vs.\ Tile Partitioning}
+Both versions compute identical sums in the same order; they differ only in which part of
+\(C\) a thread owns and therefore how often \(A\) and \(B\) cross the cache. A thread computing
+row \(i\) walks through all of \(B\): 16~MiB at \(n=2048\) (exactly the P-core L2) but 64~MiB at
+\(n=4096\), which cannot stay on chip, so every row streams \(B\) from memory again. A thread
+computing a 128\(\times\)128 tile needs only one 2~MiB strip each of \(A\) and \(B\) and reuses
+each strip 128 times. At \(n=2048\) the two are close (4.54 vs.\ 4.14\(\times\) at 10 threads, and
+\code{rows} static beats \code{tiled} static at 2 threads). At \(n=4096\) \code{tiled} is
+1.6--1.7\(\times\) faster than \code{rows} at 4 and 10 threads (Table~\ref{tab:main}). The price
+is complexity and memory: a private 64~KiB buffer per thread and an extra copy of every tile.
+
+\subsection{Design Choice 2: Static vs.\ Dynamic Scheduling}
+The better schedule depends on the strategy. \textbf{Rows prefer static}: 4.14 vs.\ 3.72\(\times\)
+at \(n=2048\), 10 threads, static ahead at every thread count above 3 in E3, and 4.86 vs.\
+3.71\(\times\) at \(n=737\). Rows cost the same, so dynamic has nothing to balance but still pays for
+a shared counter per row and gives neighbouring rows to different threads. At \(n=737\) a row of
+\(C\) is 2948~bytes, not a multiple of the 128-byte cache line, so neighbouring rows written by
+different threads share a cache line (false sharing), our best explanation for dynamic's
+weakness there. \textbf{Tiles prefer dynamic}, most when tasks are few: at \(n=737\),
+\(T=128\) there are 36 tiles for 10 threads; static gives 4 tiles to six threads and 3 to four
+regardless of core type, so P-core threads wait for E-core threads. Dynamic lets fast threads
+take more: 7.96 vs.\ 6.55\(\times\). With 1024 tiles (\(n=4096\)) the two are within noise
+(3.91 vs.\ 4.01\(\times\)). One result we cannot fully explain is \code{tiled}/static with 2 threads
+(1.34\(\times\) in E1, 1.31\(\times\) in E3); we suspect macOS sometimes places one thread on an E-core,
+but macOS does not let OpenMP pin threads, so we could not test it.
+
+\subsection{Requirement Identification: Choices Settled by Measurement}
+\emph{Is tiling worth it here?} Our first run said no; the vectorisation report explained why,
+and the private-buffer fix made \code{tiled} the faster strategy in every case except 1--2
+threads with static scheduling. \emph{Which tile size?} E4 found \(T=128\) best at both sizes,
+so E1--E3 use it. \emph{Is the \(n=737\) speedup real?} E2 showed efficiencies above 100\%
+(3.40\(\times\) on 2 threads). E6 shows one-thread \code{tiled} with \(T=128\) is already
+1.93\(\times\) faster than serial, while one-thread \code{rows} equals serial. So the superlinear
+part comes from cache blocking, and the thread-only speedup is \(16.5/4.0 \approx 4.1\times\) on
+10 threads, close to the \(n=2048\) result.
+
+\subsection{Conflicting Requirements: Tile Size}
+Tile size trades runtime, memory and coordination (Table~\ref{tab:tiles}). Small tiles give many
+tasks (good balance) but short inner loops (4 NEON vectors at \(T=16\)) and little reuse of each
+\(B\) strip. Large tiles reuse more, but the private buffer grows as \(T^2\) and stops fitting the
+64~KiB L1 after \(T=128\), and there are few tasks: at \(T=512\), \(n=2048\) only 16 tiles for 10
+threads, leaving 4 threads idle in the second round. \(T=128\) is where the buffer still fits L1
+and there are still 25+ tasks per thread. We also traded a little speed for bit-exact results
+by disabling fused multiply-add (\code{-ffp-contract=off}).
+
+\subsection{Interdependence: Partitioning, Computation and Assembly}
+The partition decides the memory traffic of the computation (all of \(B\) per row vs.\ two strips
+per tile), which decides whether the same arithmetic is memory-bound (Section~\ref{sec:bottleneck}).
+It decides assembly: rows write in place, while tiles need a private buffer and an explicit copy
+into \(C\), still race-free because tiles never overlap. It decides the task count, which decides
+the schedule: 2048 equal rows need no balancing, 36 uneven tiles on mixed cores do. Tile size
+touches all three, which is why it had to be measured.
+
+\subsection{Outliers and Noise}
+Of 527 timed parallel runs only two were outliers: \code{tiled}/static/10 threads at \(n=2048\)
+(0.230~s vs.\ median 0.134~s) and \code{rows}/dynamic/8 threads (0.262 vs.\ 0.186~s); both look
+like another process briefly taking a core, and the median absorbs them. The widest spreads are
+the memory-bound \code{rows} runs at \(n=4096\) (3.26--4.13~s at 2 threads). Temperature mattered:
+in a first run without pauses the serial time at \(n=2048\) crept from 0.573 to 0.700~s (+22\%);
+with 30~s pauses it stayed within 0.571--0.601~s (5\%) across experiments.
+
+\subsection{Loop Order and Fair Speedup}
+\label{sec:looporder}
+With one thread the naive \code{i-j-k} loop is 11.8\(\times\) slower at \(n=1024\) and
+17.3\(\times\) slower at \(n=2048\) (Table~\ref{tab:single}). Using it as baseline would report
+\(10.39/0.1265 = 82\times\) ``speedup'' on a 10-core chip, mostly a loop-order effect.
+
+% ---------------------------------------------------------------------------
+\section{Bottleneck: Memory Bandwidth of Row Partitioning}
+\label{sec:bottleneck}
+For \code{rows} at \(n=4096\), each of 4096 rows reads all of \(B\) (64~MiB): 256~GiB
+(\(\approx\)275~GB) in total. At 2.04~s (10 threads, dynamic) that is \(\approx\)135~GB/s, above
+the M4's \(\approx\)120~GB/s \cite{applem4}; it works only because threads on neighbouring rows
+share part of \(B\) in cache. At \(n=2048\) the same count gives 34~GB in 0.139~s
+(\(\approx\)250~GB/s), twice what DRAM can deliver, so most of \(B\) must come from the 16~MiB L2,
+which \(B\) fits at that size; this is why \code{rows} scales at 2048 but not at 4096.
+\code{tiled} (\(T=128\)) reads a 2~MiB strip of \(A\) and of \(B\) per tile, \(\approx\)4.3~GB
+in total, 64\(\times\) less, i.e.\ \(\approx\)3.3~GB/s at 1.29~s, so it is compute-bound.
+The scaling agrees: from 4 to 10 threads \code{rows} at \(n=4096\) improves only from
+1.72\(\times\) to 2.32\(\times\) (no extra bandwidth to use), while \code{tiled} goes from
+2.76\(\times\) to 4.01\(\times\). One serial core needs only \(\approx\)53~GB/s, so the baseline
+itself is barely affected (26.6 vs.\ 29.9~GFLOP/s at \(n=2048\)).
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+A serial reference and an OpenMP version of dense matrix multiplication were verified with 265
+checks, including the uneven PDCRemainder-737 case and exact integer tests. On the Apple M4 the
+best configuration, 128\(\times\)128 tiles with a dynamic schedule, achieves 4.54\(\times\) at
+\(n=2048\), 3.91\(\times\) at \(n=4096\) (static 4.01\(\times\), a tie within noise) and
+7.96\(\times\) at \(n=737\), of which 1.93\(\times\) comes from tiling alone. Row partitioning is
+simpler and adequate while \(B\) fits in cache, but is bandwidth-bound beyond that. Scaling past 4
+threads is weak for every version because extra threads run on efficiency cores. The way work is
+divided mattered more than the number of threads, the right schedule depended on task count and
+uniformity, and several assumptions were only resolved by measurement. Future work: packing \(B\)
+into contiguous tiles, hand-vectorised micro-kernels \cite{goto}, and comparison with a tuned
+BLAS.
+
+% ---------------------------------------------------------------------------
+\section*{Member Contributions}
+\begin{itemize}
+\item \textbf{Muhammad Haris (2023428)}: OpenMP implementation (\code{rows}, \code{tiled},
+runtime scheduling), vectorisation analysis and the private-buffer fix, design sections.
+\item \textbf{Muhammad Bilal Shaikh (2023802)}: serial and naive baselines, input generator and
+comparison rule, correctness test suite and mutation check.
+\item \textbf{Raja Bilal Khurram (2023591)}: benchmark driver and experiment scripts (E1--E6),
+measurements, figures and tables, results and bottleneck analysis.
+\end{itemize}
+All members reviewed the results and the final report.
+
+\section*{Acknowledgment and Reused Material}
+The starting point of the code base was the public repository by M.~Saim, A.~Sharjeel and
+M.~Fahim \cite{basecode}; we reused its row and tile partitioning with \code{schedule(runtime)},
+dropped its CUDA part, and re-measured everything on our own hardware. An AI assistant (Claude,
+Anthropic) was used to help add new concepts to the reused code base (additional tests and
+experiments, and the private-buffer tiled kernel) and to help prepare the documentation and
+this report.
+
+\begin{thebibliography}{00}
+\bibitem{basecode} M. Saim, A. Sharjeel, and M. Fahim, ``Dense matrix multiplication: OpenMP (CPU) vs CUDA (GPU),'' GitHub repository, 2026. [Online]. Available: \url{https://github.com/AliSharjeell/pdc-project}
+\bibitem{openmp} OpenMP Architecture Review Board, ``OpenMP Application Programming Interface, Version 5.2,'' Nov. 2021. [Online]. Available: \url{https://www.openmp.org/specifications/}
+\bibitem{goto} K. Goto and R. A. van de Geijn, ``Anatomy of high-performance matrix multiplication,'' \emph{ACM Trans. Math. Softw.}, vol. 34, no. 3, pp. 1--25, 2008.
+\bibitem{applem4} Apple Inc., ``Apple introduces M4 chip,'' press release, May 2024. [Online]. Available: \url{https://www.apple.com/newsroom/}
+\end{thebibliography}
+
+\end{document}

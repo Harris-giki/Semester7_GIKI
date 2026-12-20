@@ -15,7 +15,7 @@ The parallel version has two design choices that we compare on the same workload
 1. **Partitioning:** `rows` (each thread owns whole rows of C) vs `tiled` (each thread owns T x T tiles of C, cache blocked).
 2. **Scheduling:** `static` (equal blocks fixed up front) vs `dynamic` (threads take the next row/tile when they finish).
 
-The full write-up is in [report/report.pdf](report/report.pdf) (source: [report/report.md](report/report.md)). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
+The write-up is an IEEE-format paper: [report/report.pdf](report/report.pdf) (LaTeX source: [report/report.tex](report/report.tex)). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
 
 ## Layout
 
@@ -28,10 +28,9 @@ tests/check.cpp        correctness tests (normal, PDCRemainder-737, boundary)
 bench/bench.cpp        timing driver (median of repeated runs, CSV output)
 bench/run_all.sh       runs every experiment in the report
 bench/plot.py          CSV -> figures/*.png and results/tables.md
-bench/make_pdf.py      report/report.md -> report/report.pdf
 results/               hardware.txt, correctness.txt, summary_*.csv, raw_*.csv, tables.md
 figures/               plots used in the report
-report/report.pdf      project report (report.md is the source)
+report/report.tex      IEEE-format report (IEEEtran), built to report/report.pdf
 ```
 
 ## Build and run
@@ -43,7 +42,7 @@ make                 # builds build/check and build/bench
 make test            # correctness tests -> results/correctness.txt
 make bench           # all timing experiments (~14 min) -> results/*.csv
 uv run --no-project --with matplotlib python bench/plot.py   # figures + results/tables.md
-uv run --no-project --with markdown python bench/make_pdf.py    # report/report.pdf (needs Chrome)
+make report          # IEEE report PDF (needs tectonic: brew install tectonic)
 # (or: pip install matplotlib && python3 bench/plot.py)
 ```
 
@@ -66,10 +65,10 @@ Run a single configuration by hand:
 | 2 input sizes x 3 worker configurations | E1: n = 2048, 4096 x 2, 4, 10 threads (tile 128, chosen by the E4 sweep) |
 | Serial and each parallel case run at least 3 times, speedup = median / median | every case: 1 warm-up + 5 timed runs (7 for n = 737) |
 | Compare two design choices on the same workload | rows vs tiled, static vs dynamic (E1-E4) |
-| Explain one bottleneck | report §7 (comparisons in §6) |
-| Hardware details | `results/hardware.txt`, report §4 |
-| Each member's contribution | report §9 |
-| Credit reused material | below and report §10 |
+| Explain one bottleneck | report Sec. VIII (comparisons in Sec. VII) |
+| Hardware details | `results/hardware.txt`, report Table II |
+| Each member's contribution | report, Member Contributions |
+| Credit reused material | below and report Acknowledgment + ref. [1] |
 
 ## Credits
 
