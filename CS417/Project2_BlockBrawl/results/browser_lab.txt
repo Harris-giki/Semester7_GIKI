@@ -1,0 +1,19 @@
+E8: in-browser run of the same engine (WebAssembly, emscripten 7.0.5, -O3 -pthread)
+Page: game "Parallel Lab" (game/src/main.js runLab), Chromium-based browser pane, Apple M4.
+World 256x96x256 (6.5M padded cells), seed 1, chunk 32, median of 5 runs after 1 warm-up.
+pthreads = Web Workers sharing the wasm memory (SharedArrayBuffer, page cross-origin isolated).
+
+world generated in 71 ms
+serial reference        15.03 ms   1.00x
+pthreads x1 (cyclic)    17.46 ms   0.86x
+pthreads x2 (cyclic)     9.54 ms   1.57x
+pthreads x4 (cyclic)     7.25 ms   2.07x
+pthreads x8 (cyclic)     5.81 ms   2.59x
+pthreads x8 (slab)       6.15 ms   2.45x
+verification: parallel light arrays byte-identical to serial (vx_bench_verify)
+
+In-game arena (96x48x96, 0.48M cells), pthreads x4 cyclic C16: relight 1.1-6.9 ms
+(setup ~0.8 ms, flood ~1.8 ms; ~20K messages, 7-8 rounds).
+
+Multiplayer check (two tabs, PeerJS/WebRTC): after guest-requested edits and a host-ordered
+TNT chain (258 blocks, 2 waves) both peers' block arrays and light arrays hashed identically.

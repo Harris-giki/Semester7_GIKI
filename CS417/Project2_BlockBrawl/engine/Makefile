@@ -45,15 +45,26 @@ WASM_SRC = src/world.cpp src/light_serial.cpp src/light_pthreads.cpp src/explode
 WASM_OUT = ../game/public/engine
 EMFLAGS = -std=c++20 -O3 -ffp-contract=off -Iinclude -pthread \
   -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createEngine -sENVIRONMENT=web,worker \
-  -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=1GB \
+  -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=256MB \
   -sPTHREAD_POOL_SIZE=8 -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32 \
   -sEXPORTED_FUNCTIONS=@wasm/exports.txt
 
 wasm: $(WASM_SRC) $(HDR) wasm/exports.txt
 	@mkdir -p $(WASM_OUT)
-	emcc $(EMFLAGS) $(WASM_SRC) -o $(WASM_OUT)/engine.mjs
+	em++ $(EMFLAGS) $(WASM_SRC) -o $(WASM_OUT)/engine.mjs
+	$(MAKE) wasm-st
+
+# single-threaded fallback for browsers without cross-origin isolation (no SharedArrayBuffer)
+EMFLAGS_ST = -std=c++20 -O3 -ffp-contract=off -Iinclude \
+  -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createEngine -sENVIRONMENT=web,worker \
+  -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=256MB -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAPU32 \
+  -sEXPORTED_FUNCTIONS=@wasm/exports.txt
+
+wasm-st: $(WASM_SRC) $(HDR) wasm/exports.txt
+	@mkdir -p $(WASM_OUT)
+	em++ $(EMFLAGS_ST) src/world.cpp src/light_serial.cpp src/explode.cpp wasm/api.cpp -o $(WASM_OUT)/engine-st.mjs
 
 clean:
 	rm -rf build
 
-.PHONY: all test bench wasm clean
+.PHONY: all test bench wasm wasm-st clean

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BlockBrawl · parallel voxel arena</title>
+  <meta name="description" content="1v1 voxel arena in the browser. Its world engine is a parallel C++ engine (pthreads) compiled to WebAssembly." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23c0392b'/><rect y='6' width='16' height='4' fill='%23f1c40f'/></svg>" />
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- main menu -->
+  <section id="menu" class="screen">
+    <div class="panel menu-panel">
+      <h1>BLOCK<span>BRAWL</span></h1>
+      <p class="tag">1v1 voxel arena · world engine = parallel C++ → WebAssembly</p>
+      <label class="field">Your name <input id="name" maxlength="14" autocomplete="off" /></label>
+      <div class="row">
+        <button id="btn-host" class="btn primary">Create match</button>
+        <button id="btn-practice" class="btn">Practice vs bot</button>
+      </div>
+      <div class="row">
+        <input id="join-code" class="code-input" maxlength="5" placeholder="CODE" autocomplete="off" />
+        <button id="btn-join" class="btn">Join match</button>
+      </div>
+      <div class="row">
+        <button id="btn-lab" class="btn ghost">Parallel Lab (benchmark)</button>
+        <button id="btn-help" class="btn ghost">How it works</button>
+      </div>
+      <p id="menu-status" class="status"></p>
+      <p id="engine-badge" class="badge">loading engine…</p>
+    </div>
+    <footer>CS417 Parallel &amp; Distributed Computing · Project 2 · GIKI</footer>
+  </section>
+
+  <!-- lobby -->
+  <section id="lobby" class="screen hidden">
+    <div class="panel">
+      <h2>Room code</h2>
+      <div id="lobby-code" class="big-code">-----</div>
+      <p>Send this code (or the link) to your opponent.</p>
+      <div class="row">
+        <button id="btn-copy" class="btn">Copy invite link</button>
+        <button id="btn-cancel" class="btn ghost">Cancel</button>
+      </div>
+      <p id="lobby-status" class="status">Connecting to the matchmaking server…</p>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" class="hidden">
+    <div id="crosshair">+</div>
+    <div id="score"></div>
+    <div id="hearts"></div>
+    <div id="hotbar"></div>
+    <div id="engine-panel"></div>
+    <div id="feed"></div>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+  </section>
+
+  <!-- overlays -->
+  <section id="pause" class="screen hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p>Click to keep playing.</p>
+      <div class="controls">
+        <div><b>WASD</b> move · <b>Space</b> jump · <b>Shift</b> sprint</div>
+        <div><b>Left click</b> hit player / break block / light TNT</div>
+        <div><b>Right click</b> place block · <b>1-6</b> or wheel: pick block</div>
+        <div><b>M</b> engine mode · <b>[ ]</b> threads · <b>O</b> show thread ownership</div>
+        <div><b>N</b> day / night · <b>B</b> Parallel Lab</div>
+      </div>
+      <div class="row">
+        <button id="btn-resume" class="btn primary">Resume</button>
+        <button id="btn-leave" class="btn ghost">Leave match</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="dead" class="screen hidden red">
+    <div class="panel"><h2 id="dead-title">You were knocked out</h2><p id="dead-sub">Respawning…</p></div>
+  </section>
+
+  <section id="over" class="screen hidden">
+    <div class="panel">
+      <h2 id="over-title">Match over</h2>
+      <p id="over-sub"></p>
+      <div class="row">
+        <button id="btn-rematch" class="btn primary">Rematch</button>
+        <button id="btn-menu" class="btn ghost">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lab" class="screen hidden">
+    <div class="panel wide">
+      <h2>Parallel Lab</h2>
+      <p class="small">Relights a generated world with the same C++ engine the arena uses: serial reference vs
+        design B (pthreads, owner-computes chunks, message rounds). In the browser each pthread is a Web Worker
+        sharing the WebAssembly memory. Every parallel result is checked byte-for-byte against serial.</p>
+      <div class="row">
+        <label class="field inline">World
+          <select id="lab-size">
+            <option value="128x64x128">128 × 64 × 128 (1.1M cells)</option>
+            <option value="256x96x256" selected>256 × 96 × 256 (6.5M cells)</option>
+            <option value="384x128x384">384 × 128 × 384 (19M cells)</option>
+          </select>
+        </label>
+        <label class="field inline">Chunk
+          <select id="lab-chunk"><option>16</option><option selected>32</option><option>64</option></select>
+        </label>
+        <button id="btn-lab-run" class="btn primary">Run</button>
+        <button id="btn-lab-close" class="btn ghost">Close</button>
+      </div>
+      <div id="lab-out"></div>
+    </div>
+  </section>
+
+  <section id="help" class="screen hidden">
+    <div class="panel wide">
+      <h2>How it works</h2>
+      <div class="small help">
+        <p><b>The game.</b> Two players meet in a voxel arena at night. Torches, glowstone and lava light it.
+          Hit your opponent, build cover, and set off TNT, which can chain into other TNT. First to 5 knockouts wins.
+          The connection is peer to peer (WebRTC); the host orders every world change, so both browsers apply the
+          same changes in the same order.</p>
+        <p><b>The parallel engine.</b> All lighting comes from a C++ engine. Each time a block changes, the engine
+          relights the arena: a multi-source bucketed BFS over the 3D grid (light drops by 1 per block, 2 in leaves,
+          3 in water). The arena is split into column chunks, and each chunk is owned by one thread. Threads flood
+          light through their own chunks and send <i>(cell, value)</i> messages when it crosses into another owner's
+          chunk, in rounds separated by barriers. Explosions cast hundreds of rays per TNT, wave by wave.</p>
+        <p><b>Same code, three builds.</b> Natively the engine runs serial, OpenMP (shared frontier + atomics) and
+          pthreads (owned chunks + messages) versions for the report's benchmarks. Here it is compiled to WebAssembly
+          with emscripten, and its pthreads become Web Workers. Press <b>O</b> in game to colour the terrain by owner thread,
+          and <b>M</b> to switch serial / cyclic / slab.</p>
+      </div>
+      <div class="row"><button id="btn-help-close" class="btn primary">Got it</button></div>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

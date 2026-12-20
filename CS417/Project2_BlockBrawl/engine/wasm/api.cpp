@@ -4,7 +4,12 @@
 // Threads in the browser: emscripten maps pthread_create onto a pool of Web Workers that
 // share the wasm memory (SharedArrayBuffer). The page must be cross-origin isolated.
 #include <emscripten/emscripten.h>
+#ifdef __EMSCRIPTEN_PTHREADS__
 #include <emscripten/threading.h>
+#define VX_THREADS 1
+#else
+#define VX_THREADS 0  // engine-st build: no SharedArrayBuffer, so serial only
+#endif
 
 #include <chrono>
 #include <memory>
@@ -32,8 +37,12 @@ double ms_since(std::chrono::steady_clock::time_point t0) {
 
 double relight(const World& w, Light& L, int mode, int threads, int chunk, LightStats& st) {
   const auto t0 = std::chrono::steady_clock::now();
-  if (mode == 0) light_serial(w, L, &st);
+  if (mode == 0 || !VX_THREADS) light_serial(w, L, &st);
+#if VX_THREADS
   else light_pthreads(w, L, {threads, chunk, mode == 2 ? Assign::Slab : Assign::Cyclic}, &st);
+#else
+  (void)threads; (void)chunk;
+#endif
   return ms_since(t0);
 }
 }  // namespace
@@ -57,7 +66,14 @@ EMSCRIPTEN_KEEPALIVE uint8_t* vx_skylight() { return g_light.sky.data(); }
 EMSCRIPTEN_KEEPALIVE int vx_px() { return g_world.px; }
 EMSCRIPTEN_KEEPALIVE int vx_py() { return g_world.py; }
 EMSCRIPTEN_KEEPALIVE int vx_pz() { return g_world.pz; }
-EMSCRIPTEN_KEEPALIVE int vx_cores() { return emscripten_num_logical_cores(); }
+EMSCRIPTEN_KEEPALIVE int vx_cores() {
+#if VX_THREADS
+  return emscripten_num_logical_cores();
+#else
+  return 1;
+#endif
+}
+EMSCRIPTEN_KEEPALIVE int vx_threaded() { return VX_THREADS; }
 
 EMSCRIPTEN_KEEPALIVE int vx_get(int x, int y, int z) {
   return g_world.inside(x, y, z) ? g_world.get(x, y, z) : (y < 0 ? BEDROCK : AIR);
@@ -120,7 +136,12 @@ EMSCRIPTEN_KEEPALIVE int vx_bench_verify(int threads, int chunk) {
   Light a, b;
   LightStats st;
   light_serial(*g_bw, a, &st);
+#if VX_THREADS
   light_pthreads(*g_bw, b, {threads, chunk, Assign::Cyclic}, &st);
+#else
+  (void)threads; (void)chunk;
+  light_serial(*g_bw, b, &st);
+#endif
   return a.blk == b.blk && a.sky == b.sky;
 }
 

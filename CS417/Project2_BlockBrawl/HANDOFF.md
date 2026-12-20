@@ -41,6 +41,8 @@ pthreads (runs inside the game; the HUD shows live serial vs parallel relight ti
 | 2026-12-21 | Branch + folder created, design written (docs/DESIGN.md) |
 | 2026-12-21 | Engine done: serial / OpenMP (A) / pthreads (B) lighting + serial/OpenMP explosions. `make test`: 445/445 pass (results/correctness.txt) |
 | 2026-12-21 | `make bench` (bench/run_all.sh, 24 s): results/summary_E*.csv, raw_E*.csv, bench_log.txt, hardware.txt |
+| 2026-12-21 | plot.py -> figures/e1..e7 + results/tables.md |
+| 2026-12-21 | `make wasm` (threaded + single-thread fallback) -> game/public/engine/. Game written and tested in browser: practice vs bot, 2-tab PeerJS multiplayer (edits, TNT chain, hits all sync; block+light hashes identical on both peers), Parallel Lab 2.59x at 8 Web Workers, verified byte-identical (results/browser_lab.txt) |
 
 ## Key measured findings (for the report)
 
@@ -62,8 +64,21 @@ pthreads (runs inside the game; the HUD shows live serial vs parallel relight ti
 
 ## Next steps
 
-1-3. DONE (engine, tests, bench). Still TODO: bench/plot.py -> figures/*.png + results/tables.md
-4. engine/wasm: emscripten build (pthreads) -> game/public/engine/
-5. game/: Vite + three.js voxel arena, PeerJS lobby (room codes), PvP melee + TNT + torches.
-6. vercel.json with COOP/COEP headers (needed for SharedArrayBuffer / wasm threads).
-7. Report (IEEE, like project 1) + ZIP.
+1. DONE: engine, tests, bench, plots, wasm, game.
+2. Deploy to Vercel (needs the user's OK; it is public): `cd game && vercel --prod`, or import the repo in the
+   Vercel dashboard with root directory `CS417/Project2_BlockBrawl/game`. vercel.json already sets COOP/COEP.
+   After deploying, test two different machines/networks (WebRTC with STUN only; strict NATs may need TURN).
+3. Report (IEEE format like project 1: report/report.tex built with tectonic), using results/tables.md,
+   figures/, results/browser_lab.txt, docs/DESIGN.md. Must include: hardware, PDCRemainder-737 label,
+   bottleneck (bandwidth, E7 vs E6), tradeoff (A atomics + 28 barriers/no redundant work vs B no atomics +
+   messages + redundant expansions), data ownership, API calls (omp for/single/barrier, __atomic CAS,
+   pthread_create/join/mutex/cond), member contributions (ask the user), credits.
+4. ZIP: engine/ (no build/), results/, figures/, docs/, report PDF, game/ (no node_modules/dist), README.
+
+## Dev notes
+
+- Browser-pane preview: the app's own launcher could not start Vite from ~/Downloads (macOS folder
+  permission); run `node node_modules/vite/bin/vite.js . --port 5174` from game/ in a shell instead.
+- In dev builds `window.__bb` exposes state + actions for scripted testing.
+- Game controls: WASD, Space, Shift, LMB hit/break/prime TNT, RMB place, 1-6, M engine mode, [ ] threads,
+  O owner overlay, N day/night, B Parallel Lab.

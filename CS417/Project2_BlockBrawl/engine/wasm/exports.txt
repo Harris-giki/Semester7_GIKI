@@ -6,6 +6,7 @@ _vx_px
 _vx_py
 _vx_pz
 _vx_cores
+_vx_threaded
 _vx_get
 _vx_set
 _vx_relight
