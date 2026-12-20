@@ -15,7 +15,7 @@ The parallel version has two design choices that we compare on the same workload
 1. **Partitioning:** `rows` (each thread owns whole rows of C) vs `tiled` (each thread owns T x T tiles of C, cache blocked).
 2. **Scheduling:** `static` (equal blocks fixed up front) vs `dynamic` (threads take the next row/tile when they finish).
 
-The write-up is an IEEE-format paper: [report/report.pdf](report/report.pdf) (LaTeX source: [report/report.tex](report/report.tex)). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
+The write-up is an IEEE-format paper: [report/report.pdf](report/report.pdf) (LaTeX source: [report/report.tex](report/report.tex)). A plain-language study and presentation guide is in [docs/Study_Guide.pdf](docs/Study_Guide.pdf). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
 
 ## Layout
 
