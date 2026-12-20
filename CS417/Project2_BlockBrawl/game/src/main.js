@@ -350,18 +350,18 @@ function detonate(x, y, z, by) {
     const dir = pos.clone().sub(centre).setY(0).normalize();
     return { dmg: Math.round(18 * (1 - d / R)), kx: dir.x * 9, kz: dir.z * 9 };
   };
-  if (!S.dead) { const h = hurt(S.player.pos); if (h) takeDamage(h.dmg, h.kx, h.kz, by); }
-  if (S.bot && !S.botDead) { const h = hurt(S.bot.pos); if (h) damageBot(h.dmg, h.kx, h.kz); }
+  if (S.dead <= 0) { const h = hurt(S.player.pos); if (h) takeDamage(h.dmg, h.kx, h.kz, by); }
+  if (S.bot && S.botDead <= 0) { const h = hurt(S.bot.pos); if (h) damageBot(h.dmg, h.kx, h.kz); }
 }
 
 // ---------------------------------------------------------------- combat
 function attack() {
-  if (S.cool > 0 || S.dead) return;
+  if (S.cool > 0 || S.dead > 0) return;
   S.cool = 0.4;
   S.swing = 1;
   const o = camera.position, d = S.player.forward();
   const hit = S.player.raycast(5);
-  const target = S.bot ? (S.botDead ? null : S.bot.pos) : (S.oppT.dead ? null : S.oppPos);
+  const target = S.bot ? (S.botDead > 0 ? null : S.bot.pos) : (S.oppT.dead ? null : S.oppPos);
   const td = target ? rayHitsPlayer(o, d, target) : Infinity;
   if (td < 3.6 && (!hit || td < hit.dist)) {
     const kx = d.x * 7, kz = d.z * 7;
@@ -379,7 +379,7 @@ function attack() {
 }
 
 function place() {
-  if (S.dead) return;
+  if (S.dead > 0) return;
   const hit = S.player.raycast(6);
   if (!hit) return;
   S.swing = 0.6;
@@ -387,7 +387,7 @@ function place() {
 }
 
 function takeDamage(dmg, kx, kz, by) {
-  if (S.dead || S.phase !== 'play') return;
+  if (S.dead > 0 || S.phase !== 'play') return;
   S.hp -= dmg;
   S.player.vel.x += kx; S.player.vel.z += kz; S.player.vel.y = Math.max(S.player.vel.y, 5);
   $('vignette').style.boxShadow = 'inset 0 0 160px rgba(200,0,0,0.7)';
@@ -603,7 +603,7 @@ function step(dt) {
   if (S.dead > 0) {
     S.dead -= dt;
     $('dead-sub').textContent = `Respawning in ${Math.ceil(S.dead)}…`;
-    if (S.dead <= 0 && S.phase === 'play') { S.hp = 20; spawn(P, 2); show('dead', false); updateHUD(); }
+    if (S.dead <= 0 && S.phase === 'play') { S.dead = 0; S.hp = 20; spawn(P, 2); show('dead', false); updateHUD(); }
   }
   P.update(dt, S.dead > 0 || !S.locked);
   if (S.dead > 0) camera.position.y -= 0.6;
@@ -616,7 +616,7 @@ function step(dt) {
   if (S.bot) {
     if (S.botDead > 0) {
       S.botDead -= dt;
-      if (S.botDead <= 0) { S.bot.hp = 20; spawn(S.bot.body, 2); }
+      if (S.botDead <= 0) { S.botDead = 0; S.bot.hp = 20; spawn(S.bot.body, 2); }
     }
     const dmg = S.bot.update(dt, P.pos, S.botDead <= 0 && S.dead <= 0 && S.phase === 'play');
     if (dmg) {
@@ -650,4 +650,4 @@ function step(dt) {
 frame();
 
 // dev-only handle for automated testing in the browser console
-if (import.meta.env.DEV) window.__bb = { S, get E() { return E; }, primeTNT, detonate, requestEdit, attack, runLab, B };
+if (import.meta.env.DEV) window.__bb = { S, get E() { return E; }, primeTNT, detonate, requestEdit, attack, place, takeDamage, damageBot, runLab, B };
