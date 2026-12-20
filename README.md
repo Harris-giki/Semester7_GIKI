@@ -8,7 +8,7 @@ Course work for Semester 7 (Fall 2026) at GIKI. Each course has its own folder n
 | [CS424L](CS424L/README.md) | Compiler Construction Lab | Lab solutions in C / Bison / Flex, lab reports, submissions, lab manual |
 | [CS442](CS442/README.md) | Advanced Database Management Systems | Assignments (BusTub, C++), lecture slides, textbook |
 | [CS417](CS417/README.md) | Parallel and Distributed Computing | Assignments |
-| [CS493](CS493/README.md) | CS493 | Presentation 1 (research paper presentation) |
+| [CS493](CS493/README.md) | Scientific Communication | Presentation 1 (research paper), final CCP presentation (slides, report, peer evaluation) |
 | [FYP](FYP/README.md) | Final Year Project | Placeholder: material kept private for now |
 
 ## Layout
@@ -29,6 +29,7 @@ CS442/
 CS417/
 └── assignments/
 CS493/
-└── Presentation_1.pdf
+├── Presentation_1.pdf
+└── Final_Presentation/  slides, report, peer evaluation
 FYP/               placeholder only
 ```
