@@ -15,7 +15,7 @@ The parallel version has two design choices that we compare on the same workload
 1. **Partitioning:** `rows` (each thread owns whole rows of C) vs `tiled` (each thread owns T x T tiles of C, cache blocked).
 2. **Scheduling:** `static` (equal blocks fixed up front) vs `dynamic` (threads take the next row/tile when they finish).
 
-The full write-up is in [report/report.md](report/report.md). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
+The full write-up is in [report/report.pdf](report/report.pdf) (source: [report/report.md](report/report.md)). Measured numbers are in [results/tables.md](results/tables.md), figures in [figures/](figures/).
 
 ## Layout
 
@@ -28,9 +28,10 @@ tests/check.cpp        correctness tests (normal, PDCRemainder-737, boundary)
 bench/bench.cpp        timing driver (median of repeated runs, CSV output)
 bench/run_all.sh       runs every experiment in the report
 bench/plot.py          CSV -> figures/*.png and results/tables.md
+bench/make_pdf.py      report/report.md -> report/report.pdf
 results/               hardware.txt, correctness.txt, summary_*.csv, raw_*.csv, tables.md
 figures/               plots used in the report
-report/report.md       project report
+report/report.pdf      project report (report.md is the source)
 ```
 
 ## Build and run
@@ -40,8 +41,9 @@ Requirements: a C++17 compiler with OpenMP. On macOS, Apple clang has no OpenMP,
 ```bash
 make                 # builds build/check and build/bench
 make test            # correctness tests -> results/correctness.txt
-make bench           # all timing experiments (~13 min) -> results/*.csv
+make bench           # all timing experiments (~14 min) -> results/*.csv
 uv run --no-project --with matplotlib python bench/plot.py   # figures + results/tables.md
+uv run --no-project --with markdown python bench/make_pdf.py    # report/report.pdf (needs Chrome)
 # (or: pip install matplotlib && python3 bench/plot.py)
 ```
 
@@ -60,6 +62,7 @@ Run a single configuration by hand:
 | Serial reference + parallel version | `src/sequential.cpp`, `src/openmp.cpp` |
 | Normal, uneven partition (**PDCRemainder-737**) and boundary tests | `tests/check.cpp`, output in `results/correctness.txt` |
 | Exact integer tests / stated float tolerance | integer inputs compared bit-for-bit; floats use `abs err <= 1e-3 + 1e-3·abs(ref)` (`include/inputs.hpp`) |
+| 265 correctness checks, all passing | `results/correctness.txt` |
 | 2 input sizes x 3 worker configurations | E1: n = 2048, 4096 x 2, 4, 10 threads (tile 128, chosen by the E4 sweep) |
 | Serial and each parallel case run at least 3 times, speedup = median / median | every case: 1 warm-up + 5 timed runs (7 for n = 737) |
 | Compare two design choices on the same workload | rows vs tiled, static vs dynamic (E1-E4) |

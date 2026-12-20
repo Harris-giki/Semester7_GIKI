@@ -121,17 +121,18 @@ int main() {
     const std::vector<int> threads = {1, 2, 3, 4, 7, 10};
 
     std::printf("== NORMAL ==\n");
-    run_case({"NORMAL", 256, "random", threads, {32, 64}});
-    run_case({"NORMAL", 512, "random", {2, 4, 10}, {64}});
-    run_case({"NORMAL", 512, "integer", {2, 4, 10}, {64}});
+    run_case({"NORMAL", 256, "random", threads, {32, 64, 128}});
+    run_case({"NORMAL", 512, "random", {2, 4, 10}, {64, 128}});
+    run_case({"NORMAL", 512, "integer", {2, 4, 10}, {64, 128}});
     run_case({"NORMAL", 512, "identity", {4}, {64}});
 
     // 737 rows over 4 threads = 184,184,184,185 rows; over 10 threads = 73 or 74;
     // 64-wide tiles -> 12 x 12 grid whose last row/column is only 33 wide;
-    // 32-wide tiles -> 24 x 24 grid whose last row/column is only 1 wide.
+    // 32-wide tiles -> 24 x 24 grid whose last row/column is only 1 wide;
+    // 128-wide tiles -> 6 x 6 grid (only 36 tasks) whose last row/column is 97 wide.
     std::printf("== PDCRemainder-737 (uneven partition) ==\n");
-    run_case({"PDCRemainder-737", 737, "random", threads, {32, 64}});
-    run_case({"PDCRemainder-737", 737, "integer", threads, {32, 64}});
+    run_case({"PDCRemainder-737", 737, "random", threads, {32, 64, 128}});
+    run_case({"PDCRemainder-737", 737, "integer", threads, {32, 64, 128}});
 
     std::printf("== BOUNDARY ==\n");
     run_case({"BOUNDARY", 1, "integer", {1, 4, 10}, {64}});         // 1x1 matrix
@@ -140,6 +141,7 @@ int main() {
     run_case({"BOUNDARY", 63, "integer", {4}, {64}});               // one tile, partial
     run_case({"BOUNDARY", 64, "integer", {4}, {64}});               // exactly one tile
     run_case({"BOUNDARY", 65, "integer", {4}, {64}});               // 1-wide edge tile
+    run_case({"BOUNDARY", 129, "integer", {4, 10}, {128}});         // 1-wide edge, T = 128
     run_case({"BOUNDARY", 1, "identity", {4}, {64}});
 
     float x = 1.0f, y = 1.0f, z = 0.0f;

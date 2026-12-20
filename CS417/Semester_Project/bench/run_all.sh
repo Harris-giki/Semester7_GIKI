@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Runs every experiment used in the report and writes results/*.csv.
-# Takes roughly 12 minutes on an Apple M4. Plug the laptop in and close
+# Takes roughly 14 minutes on an Apple M4. Plug the laptop in and close
 # other apps first: background load shows up as outliers.
 set -eu
 cd "$(dirname "$0")/.."
@@ -58,5 +58,11 @@ sleep 30
 echo "== E5: naive i-j-k vs i-k-j serial (loop order only, no threads) =="
 $B --label=naive --sizes=1024,2048 --reps=3 --naive --strategies= \
    --raw=results/raw_naive.csv --summary=results/summary_naive.csv
+
+sleep 30
+echo "== E6: one thread at n = 737 (is the tiled speedup from threads or from tiling?) =="
+$B --label=single-737 --sizes=737 --threads=1 --reps=7 \
+   --strategies=rows,tiled --schedules=static --tiles=32,128 \
+   --raw=results/raw_single737.csv --summary=results/summary_single737.csv
 
 echo "done: results/summary_*.csv"

@@ -1,0 +1,5 @@
+label,n,impl,strategy,schedule,threads,tile,reps,median_s,min_s,max_s,speedup,efficiency,gflops,outliers,max_abs_err,correct
+single-737,737,serial,-,-,1,0,7,0.031781,0.031764,0.032293,1,1,25.1921,0,0,yes
+single-737,737,openmp,rows,static,1,0,7,0.031757,0.031543,0.03178,1.00076,1.00076,25.2112,0,0,yes
+single-737,737,openmp,tiled,static,1,32,7,0.027001,0.026815,0.027144,1.17703,1.17703,29.6519,0,0,yes
+single-737,737,openmp,tiled,static,1,128,7,0.0165,0.016411,0.016958,1.92612,1.92612,48.5231,0,0,yes

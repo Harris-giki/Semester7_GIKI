@@ -130,3 +130,12 @@ Speedup = median serial time / median parallel time. Efficiency = speedup / thre
 | 1024 | naive | - | - | 1 | - | 0.8997 | 0.8967 | 0.9096 | 0.08x | 8% | 2.4 | 0/3 | yes |
 | 2048 | serial | - | - | 1 | - | 0.6009 | 0.5939 | 0.6257 | 1.00x | 100% | 28.6 | 0/3 | yes |
 | 2048 | naive | - | - | 1 | - | 10.3927 | 10.3223 | 10.5760 | 0.06x | 6% | 1.7 | 0/3 | yes |
+
+### E6: one thread at n = 737 (tiling effect without threads)
+
+| n | version | strategy | schedule | threads | tile | median (s) | min (s) | max (s) | speedup | efficiency | GFLOP/s | outliers | correct |
+|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 737 | serial | - | - | 1 | - | 0.0318 | 0.0318 | 0.0323 | 1.00x | 100% | 25.2 | 0/7 | yes |
+| 737 | openmp | rows | static | 1 | - | 0.0318 | 0.0315 | 0.0318 | 1.00x | 100% | 25.2 | 0/7 | yes |
+| 737 | openmp | tiled | static | 1 | 32 | 0.0270 | 0.0268 | 0.0271 | 1.18x | 118% | 29.7 | 0/7 | yes |
+| 737 | openmp | tiled | static | 1 | 128 | 0.0165 | 0.0164 | 0.0170 | 1.93x | 193% | 48.5 | 0/7 | yes |
