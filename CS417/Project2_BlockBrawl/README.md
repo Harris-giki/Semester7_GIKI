@@ -28,6 +28,8 @@ and run inside **BlockBrawl**, a free browser game: two players fight in a night
 WebRTC. Every torch placed or TNT exploded triggers a parallel relight, and the HUD shows its
 timing, messages and rounds. Press `O` in game to colour the terrain by owner thread.
 
+**Play it: https://blockbrawl.vercel.app** (create a match, send the invite link; or practice vs the bot).
+
 Design notes: [docs/DESIGN.md](docs/DESIGN.md). Measured numbers: [results/tables.md](results/tables.md).
 Figures: [figures/](figures/). Session log / next steps: [HANDOFF.md](HANDOFF.md).
 
@@ -82,8 +84,8 @@ cd ../game && npm install && npm run dev      # http://localhost:5173
 npm run build                                 # static site in game/dist
 ```
 
-Deploy: import the repo in Vercel with **root directory `CS417/Project2_BlockBrawl/game`**
-(framework Vite). `game/vercel.json` sends the COOP/COEP headers that WebAssembly threads need.
+Deployed at https://blockbrawl.vercel.app (Vercel project `blockbrawl`, linked from `game/`;
+redeploy with `cd game && vercel --prod`). `game/vercel.json` sends the COOP/COEP headers that WebAssembly threads need.
 
 ## How the brief's requirements are covered
 
