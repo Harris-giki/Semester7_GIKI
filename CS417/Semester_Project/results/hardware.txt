@@ -1,0 +1,12 @@
+date: Mon Dec 21 02:12:45 PKT 2026
+os: Darwin 25.0.0 arm64
+cpu: Apple M4
+logical cpus: 10
+performance cores: 4
+efficiency cores: 6
+P-core L2 (bytes): 16777216
+E-core L2 (bytes): 4194304
+L1d per core (bytes): 65536
+memory (bytes): 17179869184
+compiler: g++-15 (Homebrew GCC 15.2.0) 15.2.0
+flags: -std=c++17 -O3 -march=native -fopenmp -ffp-contract=off

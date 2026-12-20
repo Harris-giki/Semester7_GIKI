@@ -1,0 +1,122 @@
+date: Mon Dec 21 02:12:45 PKT 2026
+os: Darwin 25.0.0 arm64
+cpu: Apple M4
+logical cpus: 10
+performance cores: 4
+efficiency cores: 6
+P-core L2 (bytes): 16777216
+E-core L2 (bytes): 4194304
+L1d per core (bytes): 65536
+memory (bytes): 17179869184
+compiler: g++-15 (Homebrew GCC 15.2.0) 15.2.0
+flags: -std=c++17 -O3 -march=native -fopenmp -ffp-contract=off
+== E4: tile size sweep (10 threads, dynamic) - run first, it picks T for E1-E3 ==
+n=2048  serial  -      -        t=1   tile=0    median=   0.5775 s  speedup=  1.00x    29.75 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=16   median=   0.2349 s  speedup=  2.46x    73.14 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=32   median=   0.1845 s  speedup=  3.13x    93.13 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=64   median=   0.1506 s  speedup=  3.84x   114.09 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1216 s  speedup=  4.75x   141.24 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=256  median=   0.1389 s  speedup=  4.16x   123.65 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=512  median=   0.1618 s  speedup=  3.57x   106.18 GFLOP/s  outliers=0  OK
+n=4096  serial  -      -        t=1   tile=0    median=   5.3047 s  speedup=  1.00x    25.91 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=16   median=   2.3618 s  speedup=  2.25x    58.19 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=32   median=   1.8976 s  speedup=  2.80x    72.43 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=64   median=   1.4316 s  speedup=  3.71x    96.00 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=128  median=   1.3217 s  speedup=  4.01x   103.99 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=256  median=   1.6489 s  speedup=  3.22x    83.35 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=512  median=   1.8674 s  speedup=  2.84x    73.60 GFLOP/s  outliers=0  OK
+== E1: main matrix (2 sizes x 3 thread counts x 2 strategies x 2 schedules) ==
+n=2048  serial  -      -        t=1   tile=0    median=   0.5747 s  speedup=  1.00x    29.89 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=2   tile=0    median=   0.3619 s  speedup=  1.59x    47.47 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=4   tile=0    median=   0.2209 s  speedup=  2.60x    77.77 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=10  tile=0    median=   0.1389 s  speedup=  4.14x   123.73 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=2   tile=0    median=   0.3709 s  speedup=  1.55x    46.32 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=4   tile=0    median=   0.2306 s  speedup=  2.49x    74.49 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=10  tile=0    median=   0.1545 s  speedup=  3.72x   111.16 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=2   tile=128  median=   0.4303 s  speedup=  1.34x    39.93 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=4   tile=128  median=   0.2022 s  speedup=  2.84x    84.96 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=10  tile=128  median=   0.1338 s  speedup=  4.29x   128.39 GFLOP/s  outliers=1  OK
+n=2048  openmp  tiled  dynamic  t=2   tile=128  median=   0.3240 s  speedup=  1.77x    53.02 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=4   tile=128  median=   0.1884 s  speedup=  3.05x    91.17 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1265 s  speedup=  4.54x   135.77 GFLOP/s  outliers=0  OK
+n=4096  serial  -      -        t=1   tile=0    median=   5.1653 s  speedup=  1.00x    26.61 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   static   t=2   tile=0    median=   3.3898 s  speedup=  1.52x    40.55 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   static   t=4   tile=0    median=   3.0064 s  speedup=  1.72x    45.72 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   static   t=10  tile=0    median=   2.2312 s  speedup=  2.32x    61.60 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   dynamic  t=2   tile=0    median=   3.7874 s  speedup=  1.36x    36.29 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   dynamic  t=4   tile=0    median=   2.7085 s  speedup=  1.91x    50.74 GFLOP/s  outliers=0  OK
+n=4096  openmp  rows   dynamic  t=10  tile=0    median=   2.0425 s  speedup=  2.53x    67.29 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  static   t=2   tile=128  median=   3.2090 s  speedup=  1.61x    42.83 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  static   t=4   tile=128  median=   1.8687 s  speedup=  2.76x    73.55 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  static   t=10  tile=128  median=   1.2894 s  speedup=  4.01x   106.59 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=2   tile=128  median=   2.8880 s  speedup=  1.79x    47.59 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=4   tile=128  median=   1.7834 s  speedup=  2.90x    77.07 GFLOP/s  outliers=0  OK
+n=4096  openmp  tiled  dynamic  t=10  tile=128  median=   1.3221 s  speedup=  3.91x   103.96 GFLOP/s  outliers=0  OK
+== E2: uneven partition PDCRemainder-737 ==
+n=737   serial  -      -        t=1   tile=0    median=   0.0318 s  speedup=  1.00x    25.16 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   static   t=2   tile=0    median=   0.0168 s  speedup=  1.89x    47.63 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   static   t=4   tile=0    median=   0.0103 s  speedup=  3.08x    77.39 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   static   t=10  tile=0    median=   0.0066 s  speedup=  4.86x   122.20 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   dynamic  t=2   tile=0    median=   0.0246 s  speedup=  1.29x    32.53 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   dynamic  t=4   tile=0    median=   0.0129 s  speedup=  2.47x    62.20 GFLOP/s  outliers=0  OK
+n=737   openmp  rows   dynamic  t=10  tile=0    median=   0.0086 s  speedup=  3.71x    93.30 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=2   tile=32   median=   0.0146 s  speedup=  2.18x    54.85 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=2   tile=128  median=   0.0094 s  speedup=  3.40x    85.51 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=4   tile=32   median=   0.0084 s  speedup=  3.80x    95.62 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=4   tile=128  median=   0.0060 s  speedup=  5.32x   133.95 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=10  tile=32   median=   0.0069 s  speedup=  4.63x   116.44 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  static   t=10  tile=128  median=   0.0049 s  speedup=  6.55x   164.71 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=2   tile=32   median=   0.0166 s  speedup=  1.91x    48.11 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=2   tile=128  median=   0.0100 s  speedup=  3.18x    80.10 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=4   tile=32   median=   0.0079 s  speedup=  4.02x   101.09 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=4   tile=128  median=   0.0056 s  speedup=  5.69x   143.12 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=10  tile=32   median=   0.0054 s  speedup=  5.92x   148.93 GFLOP/s  outliers=0  OK
+n=737   openmp  tiled  dynamic  t=10  tile=128  median=   0.0040 s  speedup=  7.96x   200.36 GFLOP/s  outliers=0  OK
+== E3: thread scaling 1..10 at n=2048 ==
+n=2048  serial  -      -        t=1   tile=0    median=   0.5705 s  speedup=  1.00x    30.11 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=1   tile=0    median=   0.5762 s  speedup=  0.99x    29.82 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=2   tile=0    median=   0.3642 s  speedup=  1.57x    47.17 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=3   tile=0    median=   0.2919 s  speedup=  1.95x    58.86 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=4   tile=0    median=   0.2310 s  speedup=  2.47x    74.38 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=5   tile=0    median=   0.1919 s  speedup=  2.97x    89.54 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=6   tile=0    median=   0.1807 s  speedup=  3.16x    95.08 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=7   tile=0    median=   0.1664 s  speedup=  3.43x   103.24 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=8   tile=0    median=   0.1585 s  speedup=  3.60x   108.36 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=9   tile=0    median=   0.1520 s  speedup=  3.75x   113.02 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   static   t=10  tile=0    median=   0.1529 s  speedup=  3.73x   112.33 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=1   tile=0    median=   0.6344 s  speedup=  0.90x    27.08 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=2   tile=0    median=   0.3719 s  speedup=  1.53x    46.20 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=3   tile=0    median=   0.2855 s  speedup=  2.00x    60.17 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=4   tile=0    median=   0.2422 s  speedup=  2.36x    70.95 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=5   tile=0    median=   0.2207 s  speedup=  2.58x    77.84 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=6   tile=0    median=   0.2019 s  speedup=  2.83x    85.10 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=7   tile=0    median=   0.1884 s  speedup=  3.03x    91.20 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=8   tile=0    median=   0.1862 s  speedup=  3.06x    92.25 GFLOP/s  outliers=1  OK
+n=2048  openmp  rows   dynamic  t=9   tile=0    median=   0.1781 s  speedup=  3.20x    96.46 GFLOP/s  outliers=0  OK
+n=2048  openmp  rows   dynamic  t=10  tile=0    median=   0.1770 s  speedup=  3.22x    97.05 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=1   tile=128  median=   0.6145 s  speedup=  0.93x    27.96 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=2   tile=128  median=   0.4358 s  speedup=  1.31x    39.42 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=3   tile=128  median=   0.2366 s  speedup=  2.41x    72.62 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=4   tile=128  median=   0.2029 s  speedup=  2.81x    84.67 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=5   tile=128  median=   0.1842 s  speedup=  3.10x    93.26 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=6   tile=128  median=   0.1672 s  speedup=  3.41x   102.77 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=7   tile=128  median=   0.1592 s  speedup=  3.58x   107.95 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=8   tile=128  median=   0.1504 s  speedup=  3.79x   114.21 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=9   tile=128  median=   0.1464 s  speedup=  3.90x   117.35 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  static   t=10  tile=128  median=   0.1418 s  speedup=  4.02x   121.15 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=1   tile=128  median=   0.5815 s  speedup=  0.98x    29.54 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=2   tile=128  median=   0.3329 s  speedup=  1.71x    51.61 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=3   tile=128  median=   0.2475 s  speedup=  2.31x    69.42 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=4   tile=128  median=   0.1964 s  speedup=  2.91x    87.48 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=5   tile=128  median=   0.1800 s  speedup=  3.17x    95.46 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=6   tile=128  median=   0.1644 s  speedup=  3.47x   104.49 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=7   tile=128  median=   0.1565 s  speedup=  3.65x   109.77 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=8   tile=128  median=   0.1482 s  speedup=  3.85x   115.94 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=9   tile=128  median=   0.1463 s  speedup=  3.90x   117.42 GFLOP/s  outliers=0  OK
+n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1369 s  speedup=  4.17x   125.52 GFLOP/s  outliers=0  OK
+== E5: naive i-j-k vs i-k-j serial (loop order only, no threads) ==
+n=1024  serial  -      -        t=1   tile=0    median=   0.0760 s  speedup=  1.00x    28.25 GFLOP/s  outliers=0  OK
+n=1024  naive   -      -        t=1   tile=0    median=   0.8997 s  speedup=  0.08x     2.39 GFLOP/s  outliers=0  OK
+n=2048  serial  -      -        t=1   tile=0    median=   0.6009 s  speedup=  1.00x    28.59 GFLOP/s  outliers=0  OK
+n=2048  naive   -      -        t=1   tile=0    median=  10.3927 s  speedup=  0.06x     1.65 GFLOP/s  outliers=0  OK
+done: results/summary_*.csv

@@ -1,0 +1,13 @@
+label,n,impl,strategy,schedule,threads,tile,rep,seconds
+naive,1024,serial,-,-,1,0,1,0.076195
+naive,1024,serial,-,-,1,0,2,0.075772
+naive,1024,serial,-,-,1,0,3,0.076013
+naive,1024,naive,-,-,1,0,1,0.899749
+naive,1024,naive,-,-,1,0,2,0.909602
+naive,1024,naive,-,-,1,0,3,0.896739
+naive,2048,serial,-,-,1,0,1,0.625739
+naive,2048,serial,-,-,1,0,2,0.593887
+naive,2048,serial,-,-,1,0,3,0.60092
+naive,2048,naive,-,-,1,0,1,10.3927
+naive,2048,naive,-,-,1,0,2,10.3223
+naive,2048,naive,-,-,1,0,3,10.576
