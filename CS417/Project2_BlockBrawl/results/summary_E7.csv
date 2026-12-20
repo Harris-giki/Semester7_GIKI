@@ -1,0 +1,6 @@
+exp,world,cells,impl,threads,variant,reps,median_s,median_setup_s,median_prop_s,min_s,max_s,speedup,efficiency,seeds,expanded,stale,messages,comm_bytes,rounds,imbalance
+E7,stream512MB,536870912,stream,1,write_read,5,0.007256,0.007256,0.016693,0,0,73.9896,32.1612,0,0,0,0,0,0,0
+E7,stream512MB,536870912,stream,2,write_read,5,0.007161,0.007161,0.008527,0,0,74.9700,62.9628,0,0,0,0,0,0,0
+E7,stream512MB,536870912,stream,4,write_read,5,0.007101,0.007101,0.007365,0,0,75.6043,72.8950,0,0,0,0,0,0,0
+E7,stream512MB,536870912,stream,8,write_read,5,0.005305,0.005305,0.005697,0,0,101.1999,94.2373,0,0,0,0,0,0,0
+E7,stream512MB,536870912,stream,10,write_read,5,0.005159,0.005159,0.005308,0,0,104.0621,101.1454,0,0,0,0,0,0,0

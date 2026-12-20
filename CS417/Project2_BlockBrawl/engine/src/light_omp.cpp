@@ -111,7 +111,7 @@ void light_omp(const World& w, Light& L, int threads, OmpSched sched, LightStats
 
   if (st) {
     LightStats s{};
-    for (auto& l : loc) add(s, l.s);
+    for (auto& l : loc) { add(s, l.s); s.work_max = std::max(s.work_max, l.s.expanded); }
     for (int k = 0; k < 16; ++k) s.level_size[k] = lvl[k];
     s.barriers = 3 + 2 * 14 * 3;  // setup fors + (single, barrier, for) per level per channel
     s.t_setup = t1 - t0;

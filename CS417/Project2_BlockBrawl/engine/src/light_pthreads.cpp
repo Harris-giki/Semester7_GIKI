@@ -223,7 +223,7 @@ void light_pthreads(const World& w, Light& L, const PtOpts& o, LightStats* st) {
 
   if (st) {
     LightStats s{};
-    for (auto& wk : S.wk) add(s, wk.s);
+    for (auto& wk : S.wk) { add(s, wk.s); s.work_max = std::max(s.work_max, wk.s.expanded); }
     s.rounds = S.wk[0].rounds;
     s.barriers = 3 + 2 * s.rounds;
     s.t_setup = S.t_seeded - t0;

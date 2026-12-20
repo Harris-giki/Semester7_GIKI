@@ -39,12 +39,30 @@ pthreads (runs inside the game; the HUD shows live serial vs parallel relight ti
 | Date | Milestone |
 |---|---|
 | 2026-12-21 | Branch + folder created, design written (docs/DESIGN.md) |
+| 2026-12-21 | Engine done: serial / OpenMP (A) / pthreads (B) lighting + serial/OpenMP explosions. `make test`: 445/445 pass (results/correctness.txt) |
+| 2026-12-21 | `make bench` (bench/run_all.sh, 24 s): results/summary_E*.csv, raw_E*.csv, bench_log.txt, hardware.txt |
+
+## Key measured findings (for the report)
+
+- E1 lighting, 2 sizes (256x128x256 = 8.7M cells, 512x256x512 = 68M cells): serial 12.8 / 104 ms.
+  Best speedup ~3.1x (A static T=8, B cyclic T=8). T=8,10 add E-cores; A gets *slower* past 4 threads
+  on the small world (2.47x -> 1.91x), B keeps improving (2.76x).
+- E7 bandwidth: read 32 -> 101 GB/s (1 -> 10 threads) = ~3.1x ceiling => lighting is memory-bound;
+  that is THE bottleneck to explain (setup = memset + streaming scan; propagation = latency-bound
+  random neighbour access, +-dX = 33 KB stride).
+- E6 explosions (compute-bound ray marching): 5.35-5.53x at 10 threads (ceiling for 4P+6E ~ 6x).
+- E2 (design question resolved by measurement): B cyclic beats slab at T=4 (2.37 vs 1.94x, slab
+  imbalance 1.94 because light sources are clustered west); bigger chunks = fewer messages
+  (C4 1.31M msgs -> C64 80K) and cyclic/C64 is best at T=8 (3.40x).
+- E5: with uniform sources (lit=0) slab wins (3.32x vs 2.82x): imbalance, not messages, is what hurts slab.
+- E3: A static beats dynamic (2.95 vs 2.54x at T=10): dynamic(512) destroys frontier locality.
+- E4 PDCRemainder-737 (737x64x737, T=3,5,7,8): A 2.18-2.86x; B slab imbalance 1.81-1.89; B cyclic
+  with 47x47 chunks cuts every boundary (1.15M messages).
+- T=1 overheads: A 0.92-0.94x (atomics/CAS), B 0.82-0.85x (owner lookups + division).
 
 ## Next steps
 
-1. Engine: serial, OpenMP (design A), pthreads (design B) lighting; serial + OpenMP explosions.
-2. tests/check.cpp: normal, PDCRemainder-737, boundary cases -> results/correctness.txt
-3. bench/bench.cpp + run_all.sh + plot.py -> results/*.csv, figures/*.png
+1-3. DONE (engine, tests, bench). Still TODO: bench/plot.py -> figures/*.png + results/tables.md
 4. engine/wasm: emscripten build (pthreads) -> game/public/engine/
 5. game/: Vite + three.js voxel arena, PeerJS lobby (room codes), PvP melee + TNT + torches.
 6. vercel.json with COOP/COEP headers (needed for SharedArrayBuffer / wasm threads).

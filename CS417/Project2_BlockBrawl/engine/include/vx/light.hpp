@@ -22,6 +22,7 @@ struct LightStats {
   uint64_t rounds = 0;       // design B: bulk-synchronous rounds (both channels)
   uint64_t barriers = 0;     // barriers executed per thread
   uint64_t level_size[16] = {};  // design A: frontier size per level (both channels)
+  uint64_t work_max = 0;     // max over threads of cells expanded (load balance)
   double t_setup = 0;        // zero + sky columns + seeding (seconds)
   double t_prop = 0;         // propagation (seconds)
 };

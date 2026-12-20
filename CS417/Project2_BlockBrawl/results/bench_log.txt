@@ -1,0 +1,106 @@
+== E1
+[E1] world 256x128x256 (8653320 padded cells, seed 1)
+  serial  T=1  -              median     12.83 ms (setup    4.98, prop     7.85)  min    12.36 max    13.14  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=1  static         median     13.96 ms (setup    4.95, prop     9.01)  min    13.38 max    14.42  speedup  0.92x  eff   92%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  static         median      7.81 ms (setup    2.68, prop     5.06)  min     7.71 max     8.08  speedup  1.64x  eff   82%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median      5.19 ms (setup    1.56, prop     3.60)  min     5.02 max     5.81  speedup  2.47x  eff   62%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median      5.86 ms (setup    1.28, prop     4.49)  min     5.58 max     6.20  speedup  2.19x  eff   27%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median      6.72 ms (setup    1.28, prop     5.41)  min     6.09 max     6.79  speedup  1.91x  eff   19%  msgs 0 rounds 0 imb 1.00
+  pt      T=1  cyclic/C16     median     15.63 ms (setup    5.32, prop    10.31)  min    15.10 max    15.91  speedup  0.82x  eff   82%  msgs 0 rounds 2 imb 1.00
+  pt      T=2  cyclic/C16     median      8.78 ms (setup    2.86, prop     5.92)  min     8.60 max     9.05  speedup  1.46x  eff   73%  msgs 81393 rounds 7 imb 1.00
+  pt      T=4  cyclic/C16     median      5.24 ms (setup    1.60, prop     3.61)  min     4.80 max     5.55  speedup  2.45x  eff   61%  msgs 81393 rounds 7 imb 1.02
+  pt      T=8  cyclic/C16     median      4.64 ms (setup    1.38, prop     3.33)  min     4.22 max     5.09  speedup  2.76x  eff   35%  msgs 81393 rounds 7 imb 1.11
+  pt      T=10 cyclic/C16     median      4.65 ms (setup    1.41, prop     3.21)  min     4.30 max     5.09  speedup  2.76x  eff   28%  msgs 161589 rounds 9 imb 1.07
+[E1] world 512x256x512 (68162568 padded cells, seed 1)
+  serial  T=1  -              median    104.40 ms (setup   37.75, prop    66.74)  min   101.93 max   108.74  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=1  static         median    110.91 ms (setup   38.33, prop    72.34)  min   109.65 max   115.87  speedup  0.94x  eff   94%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  static         median     65.32 ms (setup   20.41, prop    44.88)  min    65.08 max    68.26  speedup  1.60x  eff   80%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median     38.88 ms (setup   11.33, prop    27.40)  min    38.00 max    38.98  speedup  2.69x  eff   67%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     33.43 ms (setup    8.92, prop    24.33)  min    32.96 max    34.45  speedup  3.12x  eff   39%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median     34.02 ms (setup    8.92, prop    24.79)  min    33.00 max    34.14  speedup  3.07x  eff   31%  msgs 0 rounds 0 imb 1.00
+  pt      T=1  cyclic/C16     median    122.25 ms (setup   41.49, prop    80.89)  min   119.80 max   123.51  speedup  0.85x  eff   85%  msgs 0 rounds 2 imb 1.00
+  pt      T=2  cyclic/C16     median     72.29 ms (setup   22.27, prop    50.06)  min    71.37 max    73.13  speedup  1.44x  eff   72%  msgs 448145 rounds 7 imb 1.01
+  pt      T=4  cyclic/C16     median     42.71 ms (setup   12.42, prop    30.25)  min    42.46 max    47.52  speedup  2.44x  eff   61%  msgs 448145 rounds 7 imb 1.04
+  pt      T=8  cyclic/C16     median     33.70 ms (setup   11.13, prop    22.73)  min    33.19 max    34.58  speedup  3.10x  eff   39%  msgs 448145 rounds 7 imb 1.05
+  pt      T=10 cyclic/C16     median     33.78 ms (setup   10.38, prop    23.13)  min    33.31 max    34.37  speedup  3.09x  eff   31%  msgs 898166 rounds 11 imb 1.04
+== E2
+[E2] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=4  slab/C4        median     32.54 ms (setup    6.43, prop    26.10)  min    32.26 max    32.69  speedup  1.96x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C4        median     21.00 ms (setup    5.13, prop    15.83)  min    20.32 max    21.15  speedup  3.03x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C8        median     32.70 ms (setup    6.58, prop    26.09)  min    32.55 max    34.61  speedup  1.95x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C8        median     20.99 ms (setup    5.14, prop    15.81)  min    20.94 max    21.53  speedup  3.03x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C16       median     32.76 ms (setup    6.77, prop    25.95)  min    32.49 max    33.43  speedup  1.94x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C16       median     20.84 ms (setup    5.28, prop    15.72)  min    20.70 max    22.05  speedup  3.05x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C32       median     33.25 ms (setup    6.71, prop    26.49)  min    32.92 max    36.72  speedup  1.91x  eff   48%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C32       median     21.81 ms (setup    5.38, prop    16.44)  min    21.66 max    22.20  speedup  2.92x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C64       median     35.46 ms (setup    7.67, prop    27.66)  min    34.66 max    36.02  speedup  1.79x  eff   45%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C64       median     22.28 ms (setup    5.36, prop    16.78)  min    21.88 max    22.79  speedup  2.86x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  cyclic/C4      median     30.48 ms (setup    7.36, prop    23.18)  min    30.40 max    32.43  speedup  2.09x  eff   52%  msgs 1312074 rounds 10 imb 1.01
+  pt      T=8  cyclic/C4      median     25.74 ms (setup    7.90, prop    17.71)  min    24.75 max    26.14  speedup  2.47x  eff   31%  msgs 1312074 rounds 10 imb 1.02
+  pt      T=4  cyclic/C8      median     28.03 ms (setup    6.74, prop    21.29)  min    27.17 max    28.32  speedup  2.27x  eff   57%  msgs 650114 rounds 7 imb 1.02
+  pt      T=8  cyclic/C8      median     22.92 ms (setup    6.55, prop    16.26)  min    22.64 max    23.35  speedup  2.78x  eff   35%  msgs 650114 rounds 7 imb 1.07
+  pt      T=4  cyclic/C16     median     26.87 ms (setup    6.73, prop    20.01)  min    26.00 max    27.39  speedup  2.37x  eff   59%  msgs 324014 rounds 7 imb 1.04
+  pt      T=8  cyclic/C16     median     21.06 ms (setup    6.00, prop    15.07)  min    20.51 max    21.27  speedup  3.02x  eff   38%  msgs 324014 rounds 7 imb 1.06
+  pt      T=4  cyclic/C32     median     26.25 ms (setup    6.51, prop    19.74)  min    25.48 max    27.11  speedup  2.42x  eff   61%  msgs 161189 rounds 7 imb 1.04
+  pt      T=8  cyclic/C32     median     20.28 ms (setup    5.59, prop    14.34)  min    19.86 max    20.84  speedup  3.14x  eff   39%  msgs 161189 rounds 7 imb 1.09
+  pt      T=4  cyclic/C64     median     26.35 ms (setup    7.03, prop    19.52)  min    26.19 max    26.68  speedup  2.41x  eff   60%  msgs 80111 rounds 7 imb 1.09
+  pt      T=8  cyclic/C64     median     18.70 ms (setup    5.51, prop    13.46)  min    18.00 max    19.95  speedup  3.40x  eff   43%  msgs 80111 rounds 7 imb 1.13
+== E3
+[E3] world 512x128x512 (34345480 padded cells, seed 1)
+  omp     T=2  static         median     37.06 ms (setup   10.91, prop    26.12)  min    36.70 max    37.44  speedup  1.67x  eff   83%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median     23.33 ms (setup    6.32, prop    16.91)  min    23.12 max    23.51  speedup  2.65x  eff   66%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     21.24 ms (setup    4.92, prop    16.27)  min    20.82 max    21.89  speedup  2.91x  eff   36%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median     20.97 ms (setup    4.84, prop    16.39)  min    20.80 max    21.68  speedup  2.95x  eff   29%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  dynamic        median     43.49 ms (setup   10.94, prop    32.45)  min    42.44 max    44.41  speedup  1.42x  eff   71%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  dynamic        median     29.20 ms (setup    6.57, prop    22.48)  min    28.71 max    29.57  speedup  2.12x  eff   53%  msgs 0 rounds 0 imb 1.03
+  omp     T=8  dynamic        median     24.83 ms (setup    5.02, prop    19.89)  min    24.63 max    25.19  speedup  2.49x  eff   31%  msgs 0 rounds 0 imb 1.20
+  omp     T=10 dynamic        median     24.31 ms (setup    4.72, prop    19.58)  min    23.97 max    25.45  speedup  2.54x  eff   25%  msgs 0 rounds 0 imb 1.30
+== E4
+[E4] world 737x64x737 (36043986 padded cells, seed 737)
+  serial  T=1  -              median     82.17 ms (setup   20.71, prop    61.46)  min    81.74 max    83.23  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=3  static         median     37.68 ms (setup    8.09, prop    29.43)  min    37.34 max    37.99  speedup  2.18x  eff   73%  msgs 0 rounds 0 imb 1.00
+  omp     T=5  static         median     34.45 ms (setup    7.52, prop    26.88)  min    33.63 max    36.40  speedup  2.39x  eff   48%  msgs 0 rounds 0 imb 1.00
+  omp     T=7  static         median     29.91 ms (setup    6.01, prop    23.92)  min    29.10 max    30.37  speedup  2.75x  eff   39%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     28.75 ms (setup    5.61, prop    23.08)  min    27.90 max    29.68  speedup  2.86x  eff   36%  msgs 0 rounds 0 imb 1.00
+  pt      T=3  slab/C16       median     61.47 ms (setup   10.10, prop    51.36)  min    59.85 max    62.05  speedup  1.34x  eff   45%  msgs 19710 rounds 7 imb 1.81
+  pt      T=5  slab/C16       median     42.37 ms (setup    8.65, prop    33.70)  min    41.52 max    43.73  speedup  1.94x  eff   39%  msgs 45042 rounds 7 imb 1.88
+  pt      T=7  slab/C16       median     32.99 ms (setup    7.02, prop    25.93)  min    32.12 max    33.89  speedup  2.49x  eff   36%  msgs 79658 rounds 7 imb 1.89
+  pt      T=8  slab/C16       median     30.50 ms (setup    6.38, prop    24.15)  min    30.12 max    31.25  speedup  2.69x  eff   34%  msgs 82894 rounds 7 imb 1.87
+  pt      T=3  cyclic/C16     median     47.23 ms (setup    9.78, prop    37.22)  min    46.34 max    47.83  speedup  1.74x  eff   58%  msgs 1150601 rounds 9 imb 1.01
+  pt      T=5  cyclic/C16     median     43.69 ms (setup   10.34, prop    33.63)  min    41.90 max    45.16  speedup  1.88x  eff   38%  msgs 1150601 rounds 9 imb 1.02
+  pt      T=7  cyclic/C16     median     34.91 ms (setup    8.32, prop    26.86)  min    34.57 max    36.09  speedup  2.35x  eff   34%  msgs 1150601 rounds 9 imb 1.02
+  pt      T=8  cyclic/C16     median     33.88 ms (setup    7.63, prop    25.59)  min    32.98 max    35.07  speedup  2.43x  eff   30%  msgs 1150601 rounds 9 imb 1.05
+== E5a
+[E5a] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=8  slab/C16       median     21.02 ms (setup    5.21, prop    15.72)  min    20.77 max    21.42  speedup  2.92x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=8  cyclic/C16     median     21.34 ms (setup    6.01, prop    15.16)  min    20.65 max    21.91  speedup  2.87x  eff   36%  msgs 324014 rounds 7 imb 1.06
+== E5b
+[E5b] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=8  slab/C16       median     11.79 ms (setup    5.34, prop     6.43)  min    11.59 max    12.55  speedup  3.32x  eff   42%  msgs 35823 rounds 7 imb 1.05
+  pt      T=8  cyclic/C16     median     13.89 ms (setup    6.16, prop     7.45)  min    13.40 max    14.86  speedup  2.82x  eff   35%  msgs 155946 rounds 7 imb 1.06
+== E6a
+[E6a] world 256x96x256 (6523272 padded cells, seed 1)
+  blast: 6642 blocks destroyed, 4 waves, 4096 explosions, 2097152 rays
+  serial  T=1  blast          median     70.71 ms (setup    0.00, prop    70.71)  min    70.57 max    71.19  speedup  1.00x  eff  100%  msgs 0 rounds 4 imb 0.00
+  omp     T=1  blast          median     78.66 ms (setup    0.00, prop    78.66)  min    78.59 max    78.87  speedup  0.90x  eff   90%  msgs 0 rounds 4 imb 0.00
+  omp     T=2  blast          median     40.90 ms (setup    0.00, prop    40.90)  min    40.87 max    40.91  speedup  1.73x  eff   86%  msgs 0 rounds 4 imb 0.00
+  omp     T=4  blast          median     21.30 ms (setup    0.00, prop    21.30)  min    21.26 max    21.42  speedup  3.32x  eff   83%  msgs 0 rounds 4 imb 0.00
+  omp     T=8  blast          median     14.28 ms (setup    0.00, prop    14.28)  min    14.26 max    14.32  speedup  4.95x  eff   62%  msgs 0 rounds 4 imb 0.00
+  omp     T=10 blast          median     12.78 ms (setup    0.00, prop    12.78)  min    12.45 max    13.12  speedup  5.53x  eff   55%  msgs 0 rounds 4 imb 0.00
+== E6b
+[E6b] world 256x96x256 (6523272 padded cells, seed 1)
+  blast: 18839 blocks destroyed, 6 waves, 13824 explosions, 7077888 rays
+  serial  T=1  blast          median    229.31 ms (setup    0.00, prop   229.31)  min   228.63 max   229.76  speedup  1.00x  eff  100%  msgs 0 rounds 6 imb 0.00
+  omp     T=1  blast          median    256.85 ms (setup    0.00, prop   256.85)  min   256.26 max   257.39  speedup  0.89x  eff   89%  msgs 0 rounds 6 imb 0.00
+  omp     T=2  blast          median    133.21 ms (setup    0.00, prop   133.21)  min   133.03 max   133.36  speedup  1.72x  eff   86%  msgs 0 rounds 6 imb 0.00
+  omp     T=4  blast          median     69.58 ms (setup    0.00, prop    69.58)  min    69.17 max    72.06  speedup  3.30x  eff   82%  msgs 0 rounds 6 imb 0.00
+  omp     T=8  blast          median     47.66 ms (setup    0.00, prop    47.66)  min    47.36 max    47.94  speedup  4.81x  eff   60%  msgs 0 rounds 6 imb 0.00
+  omp     T=10 blast          median     42.87 ms (setup    0.00, prop    42.87)  min    42.77 max    43.14  speedup  5.35x  eff   53%  msgs 0 rounds 6 imb 0.00
+== E7
+  stream T=1  write   74.0 GB/s  read   32.2 GB/s
+  stream T=2  write   75.0 GB/s  read   63.0 GB/s
+  stream T=4  write   75.6 GB/s  read   72.9 GB/s
+  stream T=8  write  101.2 GB/s  read   94.2 GB/s
+  stream T=10 write  104.1 GB/s  read  101.1 GB/s
+done: results in ../results
+sh bench/run_all.sh  71.51s user 1.28s system 300% cpu 24.197 total

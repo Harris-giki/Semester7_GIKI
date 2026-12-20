@@ -1,0 +1,3 @@
+exp,world,cells,impl,threads,variant,reps,median_s,median_setup_s,median_prop_s,min_s,max_s,speedup,efficiency,seeds,expanded,stale,messages,comm_bytes,rounds,imbalance
+E5b,512x128x512,34345480,pt,8,slab/C16,5,0.011788,0.005340,0.006435,0.011592,0.012546,3.3224,0.4153,394329,1314896,321,35823,286584,7,1.0542
+E5b,512x128x512,34345480,pt,8,cyclic/C16,5,0.013888,0.006162,0.007446,0.013404,0.014861,2.8201,0.3525,394329,1324214,1437,155946,1247568,7,1.0599
