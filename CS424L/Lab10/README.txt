@@ -1,5 +1,5 @@
 CS424L Compiler Construction Lab - Lab 10 (Translating Logical and Relational Expressions)
-Muhammad Haris | BSCS-2023 | Reg no: 2023428
+Muhammad Haris | BSCS-2026 | Reg no: 2023428
 
 Report/          Lab 10 report (Word + PDF) in the submission format
 Code/example/    handout example: example.y (from the manual), example.l, ast.h, ast.cpp

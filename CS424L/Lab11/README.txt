@@ -1,5 +1,5 @@
 CS424L Compiler Construction Lab - Lab 11 (Type Checking and Type Coercion)
-Muhammad Haris | BSCS-2023 | Reg no: 2023428
+Muhammad Haris | BSCS-2026 | Reg no: 2023428
 
 Report/          Lab 11 report (Word + PDF) in the submission format
 Code/example/    handout example (int and float): example.y, example.l, ast.h, ast.cpp
