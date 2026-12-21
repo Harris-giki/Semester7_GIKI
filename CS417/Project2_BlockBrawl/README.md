@@ -104,7 +104,7 @@ redeploy with `cd game && vercel --prod`). `game/vercel.json` sends the COOP/COE
 | Explain one bottleneck | memory bandwidth: E7 shows the ~3x read-bandwidth ceiling that caps lighting; E6 explosions (compute-bound) reach 5.5x |
 | Measurement resolves an uncertain choice | E2 chunk-size x assignment sweep, E5 clustering on/off |
 | Hardware details | `results/hardware.txt` |
-| Each member's contribution, credits | report (TODO), section below |
+| Each member's contribution, credits | `report/report.pdf` (Member Contributions, Credits), section below |
 
 ## Credits
 
