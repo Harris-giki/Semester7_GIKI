@@ -1,474 +1,311 @@
-\documentclass[conference]{IEEEtran}
-\IEEEoverridecommandlockouts
-\usepackage{newtxtext,newtxmath}
+\documentclass[conference,10pt]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{amsmath}
-\usepackage{url}
+\usepackage{amsmath,amssymb}
 \usepackage{xcolor}
+\usepackage{url}
+\usepackage{cite}
+\usepackage{listings}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../figures/}}
-\newcommand{\code}[1]{\texttt{#1}}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible}
+\newcommand{\fillin}[1]{\textcolor{red}{\textbf{[#1]}}}
 
 \begin{document}
 
-\title{Parallel Dense Matrix Multiplication with OpenMP on a Heterogeneous Multicore CPU\\
-{\large CS417 Parallel and Distributed Computing --- Semester Project Report}\\
-{\normalsize Instructor: Waheed Ahmad}}
+\title{BlockBrawl: Parallel Light Propagation and Chain-Reaction Explosions for a Voxel World Engine, Deployed In-Browser}
 
 \author{
-\IEEEauthorblockN{Muhammad Haris}
-\IEEEauthorblockA{Reg.\ No.\ 2023428\\
-Faculty of Computer Science\\ and Engineering\\
-GIK Institute, Topi, Pakistan}
-\and
-\IEEEauthorblockN{Muhammad Bilal Shaikh}
-\IEEEauthorblockA{Reg.\ No.\ 2023802\\
-Faculty of Computer Science\\ and Engineering\\
-GIK Institute, Topi, Pakistan}
-\and
-\IEEEauthorblockN{Raja Bilal Khurram}
-\IEEEauthorblockA{Reg.\ No.\ 2023591\\
-Faculty of Computer Science\\ and Engineering\\
-GIK Institute, Topi, Pakistan}
+\IEEEauthorblockN{Muhammad Haris (2023428), Muhammad Bilal Shaikh (2023802), Raja Bilal Khurram (2023591)}
+\IEEEauthorblockA{CS417 Parallel and Distributed Computing, Project 2 \\
+Instructor: Waheed Ahmad \\
+Ghulam Ishaq Khan Institute (GIKI), December 2026}
 }
 
 \maketitle
 
 \begin{abstract}
-We parallelise dense single-precision matrix multiplication \(C = A \times B\) with OpenMP and
-compare two ways of partitioning the work (whole rows vs.\ square tiles of the output) and two
-OpenMP schedules (static vs.\ dynamic) on an Apple M4 with 4 performance and 6 efficiency
-cores. A test suite of 265 checks, including exact integer tests and the uneven-partition test
-PDCRemainder-737, confirms that every parallel configuration reproduces the serial reference.
-Using the median of five runs against a cache-friendly serial baseline, the best configuration
-(128\(\times\)128 tiles, dynamic schedule) reaches a 4.54\(\times\) speedup at \(n=2048\) and
-3.91\(\times\) at \(n=4096\) on 10 threads. Row partitioning keeps up at \(n=2048\)
-(4.14\(\times\)) but drops to 2.53\(\times\) at \(n=4096\) because it re-reads all of \(B\) for every
-row and hits the memory bandwidth limit. We show which design questions could only be settled
-by measurement: whether tiling helps at all, the tile size, and the source of a superlinear
-speedup at \(n=737\).
+Every edit in a voxel game forces the engine to recompute light through millions of cells. This is a multi-source shortest-path problem on an implicit 3-D grid graph with small integer weights, and it is irregular: the frontier changes size every level and light crosses any partition boundary. We implement a serial reference based on Dial's bucket queue and two parallel designs on the same data: (A) an OpenMP level-synchronous shared frontier with atomic updates, and (B) a POSIX-threads owner-computes design in which column chunks belong to one thread and cross-boundary light travels as messages in bulk-synchronous rounds. A second kernel, ray-marched TNT chain reactions, is parallelised with OpenMP. All 445 correctness checks, including the uneven-partition test \textbf{PDCRemainder-737}, compare parallel output byte for byte with the serial reference, which is itself checked against a brute-force fixed-point solver. On an Apple M4 (4 performance + 6 efficiency cores), lighting reaches 3.1$\times$ on a 67-million-cell world and 3.40$\times$ at best, matching the 3.1$\times$ scaling of measured memory read bandwidth, while compute-bound explosions reach 5.53$\times$. A parameter sweep resolves the uncertain choice between slab and cyclic chunk assignment. The same C++ compiles to WebAssembly with pthreads on Web Workers and runs inside BlockBrawl, a two-player browser game (2.59$\times$ with 8 workers, output byte-identical).
 \end{abstract}
 
-\begin{IEEEkeywords}
-OpenMP, matrix multiplication, cache blocking, loop scheduling, heterogeneous cores, memory bandwidth
-\end{IEEEkeywords}
-
-% ---------------------------------------------------------------------------
 \section{Introduction}
+Voxel worlds store a block type per cell and two 4-bit light values: \emph{block light} from emitters (torch 14, glowstone and lava 15) and \emph{sky light} (15 under open sky, spreading sideways and into caves). When a block is placed or broken, light must be recomputed. Doing this quickly is a real engineering problem in voxel engines, and it is a good parallel-computing problem because it combines regular, bandwidth-bound phases with an irregular graph traversal whose dependencies cross every partition.
 
-Dense matrix multiplication is a standard parallel workload: it is compute-heavy
-(\(2n^3\) floating-point operations on \(3n^2\) values), every output element can be computed
-independently, and yet its speed depends heavily on how data moves through the cache. That
-makes the split of work a real design decision rather than a formality.
+Our contributions are:
+\begin{itemize}
+\item a serial reference (Dial's algorithm) and two parallel designs that differ in the central coordination decision: shared data with atomics versus owned data with explicit messages;
+\item a parallel explosion kernel with wave-by-wave chain reactions and snapshot semantics, so results are order-independent;
+\item 445 exact correctness checks over normal, uneven (\textbf{PDCRemainder-737}) and boundary inputs;
+\item eight experiments (E1--E8) covering two world sizes, 1--10 threads, chunk size, assignment, scheduling, data distribution, memory bandwidth and the browser;
+\item a deployed game (\url{https://blockbrawl.vercel.app}) that runs the same engine as WebAssembly and shows its parallel statistics live.
+\end{itemize}
 
-We implemented a serial reference and an OpenMP version in C++17, verified them against each
-other on normal, uneven and boundary inputs, and measured two input sizes at three thread
-counts as required by the project brief. We compare two partitioning strategies and two
-scheduling policies on the same workload and explain the main bottleneck. The test machine is
-heterogeneous (fast and slow cores), which makes load balancing and scheduling visible in the
-results.
-
-% ---------------------------------------------------------------------------
-\section{Problem and Workload}
-
-We compute \(C = A \times B\) for square \(n \times n\) matrices of 32-bit floats stored
-row-major, element \((i,j)\) at index \(i\cdot n + j\):
+\section{Workload and Serial Reference}
+\subsection{Problem definition}
+Light moves to the six face neighbours and loses $a(v)\in\{1,2,3\}$ when entering cell $v$ (air, glass and torches 1; leaves 2; water 3); opaque cells carry no light. The answer is the unique fixed point
 \begin{equation}
-C_{ij} = \sum_{k=0}^{n-1} A_{ik} B_{kj}.
+L(v)=\max\Big(e(v),\ \max_{n\in N_6(v)}\big(L(n)-a(v)\big),\ 0\Big)
 \end{equation}
-At \(n=4096\) one product is 137.4~GFLOP over 192~MiB of data, far larger than any cache on
-the machine. Inputs are uniform random floats in \([-1,1]\) from a Mersenne Twister with
-seed 2026, generated outside the timed region.
+for transparent $v$, and $L(v)=e(v)$ for opaque $v$, where $e$ is emission. Because the fixed point is unique, every correct algorithm, in any processing order, produces \emph{bit-identical integer output}. This is what lets us compare serial and parallel versions exactly.
 
-% ---------------------------------------------------------------------------
-\section{Implementations and Parallel Design}
+\subsection{Memory layout}
+The world is padded with a one-cell bedrock border and stored column-major with height fastest:
+$\mathrm{idx}(x,y,z)=((x{+}1)p_z+(z{+}1))p_y+(y{+}1)$. A column is contiguous, an $x$-slab is one contiguous range, neighbour offsets are $\pm1$, $\pm p_y$ and $\pm p_yp_z$, and the opaque border removes all bounds checks from the inner loop.
 
-\subsection{Versions}
-\begin{itemize}
-\item \textbf{naive}: textbook \code{i-j-k} loop. It reads \(B\) down a column (stride \(n\));
-kept only to show the effect of loop order.
-\item \textbf{serial}: \code{i-k-j} loop that adds \(A_{ik}\cdot\) (row \(k\) of \(B\)) into
-row \(i\) of \(C\), so \(B\) and \(C\) are read along rows and the inner loop vectorises.
-This is the \emph{reference output and the speedup baseline}.
-\item \textbf{rows}: the same \code{i-k-j} loop with \code{\#pragma omp parallel for} over rows of \(C\).
-\item \textbf{tiled}: \(C\) is split into \(T\times T\) tiles; \code{omp for collapse(2)} runs
-over the tile grid. Each thread accumulates its tile from \(T\)-wide strips of \(A\) and \(B\)
-in a private buffer (cache blocking \cite{goto}) and then copies the finished tile into \(C\).
-\end{itemize}
-Using \code{i-k-j} for the baseline is deliberate: with the naive loop as baseline part of the
-``speedup'' would come from loop order rather than threads (Section~\ref{sec:looporder}).
+\subsection{Pipeline}
+One relight computes both channels in four steps: (1) zero the light arrays; (2) sky column pass: walk each $(x,z)$ column down while the block is clear, writing 15; (3) seed emitters and the \emph{shell} of the sky region (the cells of a sky column next to a column whose sky stops higher), which cuts sky seeds from millions to thousands; (4) propagate. Steps 1--3 are regular; step 4 is the irregular part.
 
-\subsection{Partitioning, Data Ownership and Dependencies}
-\begin{itemize}
-\item \emph{Shared, read-only}: \(A\) and \(B\). No protection needed.
-\item \emph{Shared, written}: \(C\), split into disjoint pieces (rows or tiles), each with
-exactly one owner thread. No element is written by two threads, so there are no data races
-and no locks, critical sections or atomics.
-\item \emph{Private}: loop indices, tile bounds, the scalar \(A_{ik}\), and in \code{tiled} one
-\(T\times T\) accumulation buffer per thread (64~KiB at \(T=128\)), allocated once when the
-team starts.
-\item \emph{Dependencies}: \(C_{ij}\) depends on row \(i\) of \(A\) and column \(j\) of \(B\)
-but on no other element of \(C\). The only true dependency is the running sum over \(k\).
-We never split \(k\) across threads, so no reduction is needed; splitting it would make several
-threads add into the same \(C_{ij}\).
-\item \emph{Edges}: tile height and width are clamped with \code{std::min(T, n - start)}, so
-\(n\) need not be a multiple of \(T\) or of the thread count.
-\item \emph{Assembly}: there is no gather step. \code{rows} writes directly into \(C\);
-\code{tiled} copies each finished tile (\code{memcpy}, one tile row at a time) into its final
-place. The implicit barrier at the end of the loop guarantees \(C\) is complete on return.
-\end{itemize}
+\subsection{Serial propagation: Dial's algorithm}
+Sixteen buckets, one per light level, are processed from 15 down to 2~\cite{dial1969}. Popping a cell at level $k$ tries to raise each neighbour to $k-a(n)$; a raised neighbour is pushed into the bucket of its new level. Every step loses at least 1, so when bucket $k$ is processed all values $\ge k$ are final and each cell is expanded once. A cell raised after being pushed leaves a \emph{stale} entry that is skipped when popped (delta-stepping with $\Delta=1$~\cite{meyer2003}).
 
-\subsection{OpenMP Operations Used}
-\code{parallel for} creates the team and splits the row loop (\code{rows}); \code{parallel} +
-\code{for} lets each thread allocate its private buffer before the tile loop is split
-(\code{tiled}); \code{collapse(2)} merges the two tile loops into one pool of \((n/T)^2\) tasks;
-\code{num\_threads(t)} fixes the team size; \code{schedule(runtime)} with
-\code{omp\_set\_schedule()} selects \code{static} or \code{dynamic} without duplicating the
-loops \cite{openmp}; \code{omp\_get\_wtime()} times each run. With the default chunk size,
-\code{static} gives each thread one contiguous block of \(\approx\)iterations/threads, while
-\code{dynamic} hands out one row or tile at a time on demand.
+\subsection{Explosions}
+Each TNT casts $R=512$ rays on a Fibonacci sphere~\cite{gonzalez2010}. A ray steps 0.3 blocks, losing power with distance and with each block's blast resistance; any non-air block it still has power for is destroyed. TNT that is hit detonates in the next wave, so a chain reaction is a level-synchronous BFS over TNT blocks. All rays of a wave read the world as it was at the start of the wave, and destructions are applied only at the end, so the set of destroyed blocks does not depend on ray order.
 
-\subsection{Communication and Transfer Cost}
-As a shared-memory program there is no message passing or host--device copy. Its equivalents
-are thread-team start-up, the end-of-loop barrier, the per-chunk bookkeeping of dynamic
-scheduling and the memory traffic of all cores pulling \(A\) and \(B\) through shared caches.
-All of these are inside the timed region.
+\section{Parallel Designs}
+\subsection{Design A: OpenMP shared frontier}
+\textbf{Partitioning.} One \texttt{\#pragma omp parallel} region covers the whole relight. Steps 1--3 split the $x$ range with \texttt{omp for schedule(static)}. In step 4, for each level $k$ the frontier (all cells in bucket $k$) is a single shared array split among threads by \texttt{omp for schedule(runtime)}; the schedule is set to static or \texttt{dynamic,512} with \texttt{omp\_set\_schedule}.
 
-\subsection{Development Note: Removing Aliasing Checks}
-Our first \code{tiled} version wrote straight into \(C\). GCC's vectorisation report
-(\code{-fopt-info-vec}) showed that it had to add a run-time check that \(C\) does not overlap
-\(B\) around \emph{every} \(T\)-wide inner loop. At \(T=64\), \(n=2048\), 10 threads it took
-0.197~s (2.9\(\times\)), slower than \code{rows} (0.143~s), and with 2 threads it was slower than
-serial. Accumulating into a private \code{\_\_restrict} buffer removed the checks: a re-test
-gave 0.140~s at \(T=64\) and 0.114~s at \(T=128\).
+\textbf{Data ownership and dependencies.} The light arrays are shared and any thread may raise any cell. Two threads can raise the same neighbour in the same level, so every raise is an atomic maximum implemented as a relaxed load followed by a \texttt{\_\_atomic\_compare\_exchange\_n} loop on one byte. Raised cells are pushed into \emph{thread-local} buckets, so pushing needs no lock.
 
-% ---------------------------------------------------------------------------
-\section{Correctness Verification}
+\textbf{Assembly and coordination.} Per level, one thread (\texttt{omp single}) prefix-sums the thread-local bucket sizes into offsets, each thread copies its own bucket into the shared frontier, and a barrier precedes the relaxation loop. This costs two barriers per level, 14 levels per channel, about 56 barriers per relight. The output is assembled in place in the shared arrays. Work is identical to the serial version.
 
-\code{tests/check.cpp} runs 265 checks; all pass (\code{results/correctness.txt}).
-\emph{Integer tests} use whole numbers in \([-4,4]\): every partial sum is an integer below
-\(2^{24}\), so float arithmetic is exact and results must match \emph{bit for bit}.
-\emph{Floating-point tests} use values in \([-1,1]\) with tolerance
-\(|c_{par}-c_{ser}| \le 10^{-3} + 10^{-3}|c_{ser}|\) and no NaN/Inf; the serial result is
-itself checked against a double-precision reference. Because every version sums each element in
-the same \(k\) order and we compile with \code{-ffp-contract=off}, all float tests were also
-bit-identical. \(C\) is filled with a sentinel before every parallel run so a skipped element
-cannot pass by accident. Every case runs for both strategies, both schedules, threads
-\(\{1,2,3,4,7,10\}\) and tiles \(\{32,64,128\}\) (fewer for large normal cases).
+\subsection{Design B: pthreads owner-computes}
+\textbf{Partitioning.} The $x$--$z$ plane is cut into $C\times C$ column chunks ($C=4\ldots64$). Each chunk has one owner thread, assigned either as a \emph{slab} (contiguous runs of chunks, chunk $\cdot T/n_c$) or \emph{cyclically} (chunk $\bmod T$).
+
+\textbf{Data ownership.} Only the owner reads or writes the light of its cells, so the design uses \textbf{no atomics}. Each thread runs the serial bucket algorithm on its own cells.
+
+\textbf{Communication.} When a relaxation crosses into another owner's cell, the thread appends a message $(i,v)$ (two 32-bit words, 8 bytes) to an outbox for that owner. Rounds proceed as: local Dial 15..2 $\rightarrow$ swap outboxes into \texttt{mail[src$\cdot T$+dst]} $\rightarrow$ barrier $\rightarrow$ apply incoming messages (raise and push) $\rightarrow$ sum messages sent $\rightarrow$ barrier $\rightarrow$ stop when the global count is zero. Each mailbox has a single writer and a single reader, so no lock is needed.
+
+\textbf{Coordination.} macOS lacks \texttt{pthread\_barrier\_t}, so we implemented a sense-reversing barrier from \texttt{pthread\_mutex\_t} and \texttt{pthread\_cond\_t}. Worker structures are \texttt{alignas(64)} to avoid false sharing. Typical relights take 7--11 rounds (14--22 barriers).
+
+\textbf{Correctness argument.} Values only increase and every raise is valid, so any order of raises that continues until no thread sends a message reaches the unique fixed point. The price is \emph{label-correcting} behaviour: a message may raise a cell its owner already expanded, causing redundant work, which we count.
+
+\subsection{Design comparison}
+Table~\ref{tab:designs} summarises the two coordination strategies.
 
 \begin{table}[t]
-\caption{Correctness Test Groups}
-\label{tab:tests}
-\centering
-\footnotesize
-\begin{tabular}{@{}p{0.27\columnwidth}p{0.65\columnwidth}@{}}
+\caption{The two lighting designs}\label{tab:designs}
+\centering\footnotesize
+\begin{tabular}{@{}lll@{}}
 \toprule
-Group & Cases and purpose \\
+ & A (OpenMP) & B (pthreads) \\
 \midrule
-Normal & \(n=256, 512\) random; 512 integer; 512 identity (\(B=I \Rightarrow C=A\)) \\
-\textbf{PDCRemainder-737}\newline (uneven partition) & \(n=737=11\times67\), random and integer.
-4 threads get 184/184/184/185 rows; 10 threads 73 or 74; \(T=32\) leaves a 1-wide last tile,
-\(T=64\) a 33-wide one, \(T=128\) gives only 36 tiles with a 97-wide edge \\
-Boundary & \(n=1\); \(n=2\) with 10 threads; \(n=3\) with \(T=1,2,64\); \(n=63,64,65\) with
-\(T=64\); \(n=129\) with \(T=128\); invalid input must throw \\
+Unit of work & frontier cells per level & owned column chunks \\
+Writer of a cell & any thread & owner only \\
+Conflicts & atomic CAS max & none (ownership) \\
+Communication & implicit (shared memory) & $(i,v)$ messages \\
+Barriers/relight & $\approx$56 & 14--22 \\
+Redundant work & none & some \\
+Load balance & automatic per level & set by assignment \\
+In browser & no (no OpenMP) & yes (Web Workers) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-To confirm the tests can catch bugs, we deliberately broke the edge-tile clamp
-(\code{cols = min(T, n-c0-1)}): 160 of 265 checks failed, i.e.\ every \code{tiled}
-configuration, while the \code{rows} checks, which do not use that code, still passed. In the
-benchmarks the output of every timed configuration was also compared with the serial result;
-all matched.
+\subsection{Parallel explosions}
+Within a wave, all (explosion, ray) pairs are distributed with \texttt{omp for schedule(dynamic,32)} because ray lengths differ greatly between open air and stone. A ray claims a hit cell with \texttt{\_\_atomic\_exchange\_n} on a flag byte, so each destroyed cell lands in exactly one thread's list. After the implicit barrier (all reads of the wave finished), each thread applies its own hits. The lists are concatenated using prefix-sum offsets and sorted, which makes the result directly comparable with the serial output.
 
-% ---------------------------------------------------------------------------
+\section{Correctness}
+Each check generates a world, runs the serial reference and one parallel configuration, and compares both light arrays with \texttt{memcmp}; explosions compare the sorted destroyed list, wave count and explosion count. No tolerance is needed: all outputs are integers with a unique answer, and floating-point ray marching uses a fixed operation order per ray (compiled with \texttt{-ffp-contract=off}). The serial reference itself equals the output of an independent brute-force solver, which iterates Eq.~(1) to convergence, on 12 small worlds. Every benchmark run also verifies its output before timing.
+
+\begin{table}[t]
+\caption{Correctness checks (all exact comparisons)}\label{tab:correct}
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Group & Checks & Content \\
+\midrule
+normal & 167 & 128$\times$64$\times$128 terrain, 96$\times$48$\times$96 arena; \\
+ & & A: $T\in\{1,2,3,4,7,8,10\}$ $\times$ static/dynamic; \\
+ & & B: same $T$ $\times$ $C\in\{1,8,16,32\}$ $\times$ slab/cyclic; \\
+ & & 10$^3$ TNT blast; brute-force checks \\
+\textbf{PDCRemainder-737} & 61 & 737$\times$40$\times$37, seed 737, \\
+ & & $T\in\{2,3,4,5,7,8,10\}$, $C\in\{7,16,37\}$, 13 TNT clusters \\
+boundary & 217 & 1$\times$1$\times$1, all air, all stone, no sources, \\
+ & & corner torch, sources on chunk edges, $T>$ chunks, \\
+ & & 1-wide maze, mixed attenuation, TNT edge cases \\
+\midrule
+Total & 445 & 445 passed, 0 failed \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{PDCRemainder-737 (uneven partition).} The width $737=46\cdot16+1$ leaves a one-block-wide last chunk column with $C=16$; chunk sizes 7 and 37 and thread counts 3, 5 and 7 do not divide the chunk count, so every thread receives a different amount of work. All 61 checks pass. The timed variant (E4) uses a 737$\times$64$\times$737 world.
+
+\textbf{Boundary cases} target specific failure modes: a source on a chunk edge forces messages in round one; a world with no sources must terminate after one empty round; more threads than chunks leaves idle threads that must still reach every barrier; a 1-wide maze creates the longest dependency chain, the worst case for round-based Design B.
+
 \section{Experimental Setup}
-
 \begin{table}[t]
-\caption{Hardware, Software and Protocol}
-\label{tab:setup}
-\centering
-\footnotesize
-\begin{tabular}{@{}p{0.24\columnwidth}p{0.68\columnwidth}@{}}
+\caption{Hardware and software}\label{tab:hw}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
 \toprule
-CPU & Apple M4, 4 performance + 6 efficiency cores (10 threads) \\
-Memory & 16~GB unified, \(\approx\)120~GB/s \cite{applem4} \\
-Caches & L1d 64~KiB/core; L2 16~MiB (P-cores), 4~MiB (E-cores) \\
-OS / compiler & macOS (Darwin 25); GCC 15.2, \code{-O3 -march=native -fopenmp -ffp-contract=off} \\
-Repetitions & 1 untimed warm-up + 5 timed runs (7 at \(n=737\)), serial included \\
-Metrics & speedup = median serial / median parallel; efficiency = speedup / threads;
-GFLOP/s = \(2n^3\)/median \\
-Outlier & run \(>\)25\% away from its median (counted, not removed) \\
+CPU & Apple M4, 10 cores: 4 performance + 6 efficiency \\
+Caches & L1d 64 KiB/core; L2 16 MiB (P), 4 MiB (E) \\
+Memory & 16 GB unified \\
+OS & macOS (Darwin 25.0.0, arm64) \\
+Compiler & g++-15 (Homebrew GCC 15.2.0) \\
+Flags & \texttt{-std=c++20 -O3 -march=native -fopenmp} \\
+ & \texttt{-pthread -ffp-contract=off} \\
+Browser build & Emscripten 7.0.5, \texttt{-O3 -pthread} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-All experiments are run by \code{bench/run\_all.sh} with a 30~s pause between them so the
-fanless laptop can cool, and each measures its own serial baseline:
-\textbf{E4} tile sweep (\(T=16\ldots512\), run first; it chose \(T=128\));
-\textbf{E1} main matrix, \(n\in\{2048,4096\}\) \(\times\) threads \(\{2,4,10\}\) \(\times\)
-\{rows, tiled\} \(\times\) \{static, dynamic\};
-\textbf{E2} PDCRemainder-737 at 2, 4, 10 threads with \(T\in\{32,128\}\);
-\textbf{E3} thread scaling 1--10 at \(n=2048\);
-\textbf{E5} naive vs.\ serial loop order;
-\textbf{E6} one thread at \(n=737\).
-Full per-configuration tables (median, min, max, efficiency, GFLOP/s, outliers) are in
-\code{results/tables.md}.
+Times are wall-clock (\texttt{std::chrono::steady\_clock}) for a complete relight: zeroing, sky columns, seeding, propagation and all communication. Each configuration runs one warm-up and five timed repetitions (above the required three); we report the median, the minimum and the maximum. Speedup is median serial time over median parallel time, and efficiency is speedup divided by threads. Generated worlds are deterministic; a ``lit district'' in the western third clusters light sources to create realistic load imbalance. Raw and summary CSVs are in \texttt{results/}.
 
-% ---------------------------------------------------------------------------
 \section{Results}
-
-\begin{table*}[t]
-\caption{E1: Speedup vs.\ Serial (Median of 5 Runs), Tile \(T=128\)}
-\label{tab:main}
-\centering
-\begin{tabular}{@{}llrrrrrrr@{}}
-\toprule
-& & \multicolumn{3}{c}{\(n=2048\) (serial 0.575~s)} & \multicolumn{3}{c}{\(n=4096\) (serial 5.165~s)} & \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-8}
-Strategy & Schedule & 2 thr & 4 thr & 10 thr & 2 thr & 4 thr & 10 thr & median at 10 thr (2048 / 4096) \\
-\midrule
-rows  & static  & 1.59 & 2.60 & 4.14 & 1.52 & 1.72 & 2.32 & 0.139 s / 2.231 s \\
-rows  & dynamic & 1.55 & 2.49 & 3.72 & 1.36 & 1.91 & 2.53 & 0.155 s / 2.043 s \\
-tiled & static  & 1.34 & 2.84 & 4.29 & 1.61 & 2.76 & \textbf{4.01} & 0.134 s / 1.289 s \\
-tiled & dynamic & \textbf{1.77} & \textbf{3.05} & \textbf{4.54} & \textbf{1.79} & \textbf{2.90} & 3.91 & 0.127 s / 1.322 s \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.85\textwidth]{fig1_speedup_main.png}
-\caption{E1: speedup of each strategy and schedule at 2, 4 and 10 threads.}
-\label{fig:main}
-\end{figure*}
+\subsection{E1: two sizes, serial vs.\ A vs.\ B}
+Table~\ref{tab:e1} gives the main comparison for two input sizes and the worker configurations 1, 2, 4, 8 and 10; Fig.~\ref{fig:e1} plots speedup.
 
 \begin{table}[t]
-\caption{E2: PDCRemainder-737 Speedup (Serial 31.8~ms, 7 Runs)}
-\label{tab:737}
-\centering
-\footnotesize
-\begin{tabular}{@{}llrrr@{}}
+\caption{E1 lighting, median of 5 runs (ms) and speedup}\label{tab:e1}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Strategy & Schedule & 2 thr & 4 thr & 10 thr \\
+ & \multicolumn{2}{c}{256$\times$128$\times$256} & \multicolumn{2}{c}{512$\times$256$\times$512} & \\
+ & \multicolumn{2}{c}{(8.6M cells)} & \multicolumn{2}{c}{(67M cells)} & \\
+Version & ms & S & ms & S & msgs (L) \\
 \midrule
-rows & static & 1.89 & 3.08 & 4.86 \\
-rows & dynamic & 1.29 & 2.47 & 3.71 \\
-tiled \(T{=}32\) & static & 2.18 & 3.80 & 4.63 \\
-tiled \(T{=}32\) & dynamic & 1.91 & 4.02 & 5.92 \\
-tiled \(T{=}128\) & static & 3.40 & 5.32 & 6.55 \\
-tiled \(T{=}128\) & dynamic & 3.18 & 5.69 & \textbf{7.96} \\
+Serial & 12.83 & 1.00 & 104.40 & 1.00 & -- \\
+A, $T{=}1$ & 13.96 & 0.92 & 110.91 & 0.94 & -- \\
+A, $T{=}2$ & 7.81 & 1.64 & 65.32 & 1.60 & -- \\
+A, $T{=}4$ & 5.19 & \textbf{2.47} & 38.88 & 2.69 & -- \\
+A, $T{=}8$ & 5.86 & 2.19 & 33.43 & \textbf{3.12} & -- \\
+A, $T{=}10$ & 6.72 & 1.91 & 34.02 & 3.07 & -- \\
+B, $T{=}1$ & 15.63 & 0.82 & 122.25 & 0.85 & 0 \\
+B, $T{=}2$ & 8.78 & 1.46 & 72.29 & 1.44 & 448K \\
+B, $T{=}4$ & 5.24 & 2.45 & 42.71 & 2.44 & 448K \\
+B, $T{=}8$ & 4.64 & \textbf{2.76} & 33.70 & \textbf{3.10} & 448K \\
+B, $T{=}10$ & 4.65 & 2.76 & 33.78 & 3.09 & 898K \\
 \bottomrule
 \end{tabular}
+\\[2pt]\raggedright\footnotesize B uses cyclic assignment with $C{=}16$. ``msgs (L)'' = messages on the large world.
 \end{table}
 
 \begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig2_thread_scaling.png}
-\caption{E3: thread scaling at \(n=2048\). Shaded: threads 5--10, which also run on efficiency cores.}
-\label{fig:scaling}
+\centering\includegraphics[width=\columnwidth]{e1_speedup.png}
+\caption{E1 speedup vs.\ threads for both sizes and designs.}\label{fig:e1}
+\end{figure}
+
+On the small world, A peaks at $T{=}4$ and then \emph{slows down}: 12.8 ms of work split ten ways leaves little per level, while the 56 barriers per relight do not shrink, and threads 5--10 run on efficiency cores. B, with only 14--18 barriers, keeps improving to 2.76$\times$. On the large world both designs converge at $\approx$3.1$\times$. With $T{=}1$ the parallel versions are slower than serial (0.94$\times$ and 0.85$\times$), which isolates the cost of atomics in A and of outboxes and round checks in B.
+
+\subsection{E2: chunk size and assignment (the uncertain design choice)}
+Before measuring it was not clear whether Design B should use slab assignment (few borders, few messages, but imbalanced because light sources cluster) or cyclic assignment (balanced, but many more borders), nor which chunk size is best. Fig.~\ref{fig:e2} and Table~\ref{tab:e2} resolve this on 512$\times$128$\times$512.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{e2_chunks.png}
+\caption{E2 Design B speedup vs.\ chunk size, slab vs.\ cyclic, $T=4,8$.}\label{fig:e2}
 \end{figure}
 
 \begin{table}[t]
-\caption{E4: Tile Size Trade-off (10 Threads, Dynamic)}
-\label{tab:tiles}
-\centering
-\footnotesize
-\begin{tabular}{@{}rrrrr@{}}
+\caption{E2 selected results, 512$\times$128$\times$512 (serial 63.6 ms)}\label{tab:e2}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-\(T\) & tasks (\(n{=}2048\)) & buffer/thread & \(n{=}2048\) & \(n{=}4096\) \\
+Config ($T{=}8$) & ms & S & messages & imbalance \\
 \midrule
-16 & 16{,}384 & 1 KiB & 2.46\(\times\) & 2.25\(\times\) \\
-32 & 4{,}096 & 4 KiB & 3.13\(\times\) & 2.80\(\times\) \\
-64 & 1{,}024 & 16 KiB & 3.84\(\times\) & 3.71\(\times\) \\
-\textbf{128} & \textbf{256} & \textbf{64 KiB} & \textbf{4.75\(\times\)} & \textbf{4.01\(\times\)} \\
-256 & 64 & 256 KiB & 4.16\(\times\) & 3.22\(\times\) \\
-512 & 16 & 1 MiB & 3.57\(\times\) & 2.84\(\times\) \\
+slab, $C{=}4$ & 21.00 & 3.03 & 70K & 1.96 \\
+slab, $C{=}64$ & 22.28 & 2.86 & 70K & 1.96 \\
+cyclic, $C{=}4$ & 25.74 & 2.47 & 1.31M & 1.02 \\
+cyclic, $C{=}16$ & 21.06 & 3.02 & 324K & 1.06 \\
+cyclic, $C{=}64$ & \textbf{18.70} & \textbf{3.40} & 80K & 1.13 \\
+\midrule
+Config ($T{=}4$) & & & & \\
+slab, $C{=}16$ & 32.76 & 1.94 & 36K & 1.94 \\
+cyclic, $C{=}32$ & 26.25 & 2.42 & 161K & 1.04 \\
 \bottomrule
 \end{tabular}
+\\[2pt]\raggedright\footnotesize Imbalance = maximum over mean of per-thread expanded cells.
 \end{table}
 
+Slab assignment is stuck at imbalance $\approx$1.95: one thread does almost twice the average work regardless of chunk size. Cyclic assignment removes the imbalance, but with small chunks it cuts so many borders that messages (1.31M, 10.5 MB per relight at $C{=}4$) and rounds (10) eat the gain. Large cyclic chunks combine both advantages: $C{=}64$ cyclic is the best configuration measured, 3.40$\times$ at $T{=}8$, with 16$\times$ fewer messages than $C{=}4$. The measurement therefore settles the choice: \emph{cyclic assignment with large chunks}.
+
+\subsection{E3: static vs.\ dynamic schedule in Design A}
+Static scheduling wins at every thread count: 2.95$\times$ vs.\ 2.54$\times$ at $T{=}10$ and 2.65$\times$ vs.\ 2.12$\times$ at $T{=}4$. Every frontier cell costs about the same (six neighbour checks), so a static split is already balanced; dynamic scheduling only adds dispatch overhead and breaks the locality of consecutive cells.
+
+\subsection{E4: PDCRemainder-737, timed}
+On 737$\times$64$\times$737 (serial 82.2 ms), Design A reaches 2.18, 2.39, 2.75 and 2.86$\times$ at $T{=}3,5,7,8$, unaffected by the awkward shape because it re-splits the frontier every level. Design B with slab assignment has imbalance 1.81--1.89 (1.34$\times$ at $T{=}3$, 2.69$\times$ at $T{=}8$); cyclic balances load but sends 1.15M messages over 9 rounds (2.43$\times$ at $T{=}8$).
+
+\subsection{E5: clustered vs.\ uniform light sources}
+With design B at $T{=}8$, $C{=}16$: on clustered worlds slab and cyclic draw (2.92 vs.\ 2.87$\times$); on uniform worlds slab wins clearly (3.32 vs.\ 2.82$\times$) because there is no imbalance to fix and it sends 4.4$\times$ fewer messages. The best assignment depends on the data distribution.
+
+\subsection{E6: explosions}
 \begin{figure}[t]
-\centering
-\includegraphics[width=0.92\columnwidth]{fig3_tile_size.png}
-\caption{E4: throughput vs.\ tile size.}
-\label{fig:tiles}
+\centering\includegraphics[width=\columnwidth]{e6_explosions.png}
+\caption{E6 explosion speedup (OpenMP) for TNT cubes of 16$^3$ and 24$^3$.}\label{fig:e6}
 \end{figure}
+The ray-marching kernel scales much further (Fig.~\ref{fig:e6}): 70.7 ms $\rightarrow$ 12.8 ms (5.53$\times$) for a 16$^3$ TNT cube and 229.3 ms $\rightarrow$ 42.9 ms (5.35$\times$) for 24$^3$ at $T{=}10$, with 82--83\% efficiency at $T{=}4$.
 
-\begin{table}[t]
-\caption{E5 and E6: Single-Thread Effects (Median Time)}
-\label{tab:single}
-\centering
-\footnotesize
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Version & \(n\) & time & vs.\ serial \\
-\midrule
-serial \code{i-k-j} & 1024 & 0.076 s & 1.00\(\times\) \\
-naive \code{i-j-k} & 1024 & 0.900 s & 11.8\(\times\) slower \\
-serial \code{i-k-j} & 2048 & 0.601 s & 1.00\(\times\) \\
-naive \code{i-j-k} & 2048 & 10.393 s & 17.3\(\times\) slower \\
-\midrule
-serial & 737 & 31.8 ms & 1.00\(\times\) \\
-rows, 1 thread & 737 & 31.8 ms & 1.00\(\times\) \\
-tiled \(T{=}32\), 1 thread & 737 & 27.0 ms & 1.18\(\times\) faster \\
-tiled \(T{=}128\), 1 thread & 737 & 16.5 ms & 1.93\(\times\) faster \\
-\bottomrule
-\end{tabular}
-\end{table}
-
+\subsection{E7: memory bandwidth}
 \begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig4_PDCRemainder-737.png}
-\caption{E2: median times for PDCRemainder-737; dashed line is the serial median.}
-\label{fig:737}
+\centering\includegraphics[width=\columnwidth]{e7_bandwidth.png}
+\caption{E7 STREAM-style bandwidth on a 512 MB buffer.}\label{fig:e7}
 \end{figure}
+A STREAM-style test~\cite{mccalpin1995} (Fig.~\ref{fig:e7}) shows read bandwidth rising from 32.2 GB/s (1 thread) to 101.1 GB/s (10 threads), only 3.1$\times$, and write bandwidth from 74.0 to 104.1 GB/s.
 
-Table~\ref{tab:main} and Fig.~\ref{fig:main} give the main results, Table~\ref{tab:737} and
-Fig.~\ref{fig:737} the uneven partition, Fig.~\ref{fig:scaling} the scaling curve,
-Table~\ref{tab:tiles} and Fig.~\ref{fig:tiles} the tile sweep, and Table~\ref{tab:single} the
-single-thread experiments. Every configuration produced the correct result.
+\subsection{E8: the same engine in the browser}
+Compiled with Emscripten, Design B runs as Web Workers sharing a SharedArrayBuffer. On 256$\times$96$\times$256 in a Chromium browser: serial 15.03 ms; 1 worker 0.86$\times$; 2 workers 1.57$\times$; 4 workers 2.07$\times$; 8 workers 2.59$\times$ (cyclic) and 2.45$\times$ (slab); output byte-identical to serial. The in-game arena (0.48M cells) relights in 1--7 ms with 4 workers.
 
-% ---------------------------------------------------------------------------
-\section{Analysis}
+\section{Discussion}
+\subsection{Bottleneck: memory bandwidth}
+Lighting performs about one comparison per byte touched, so it is bound by memory traffic rather than arithmetic. Three observations support this. (i) Read bandwidth scales only 3.1$\times$ from 1 to 10 threads, and both lighting designs saturate at the same 3.1$\times$. (ii) The purely streaming setup phase (zeroing and sky columns) shows the same ceiling: 37.8 ms serial, 8.9 ms at $T{=}8$, and no improvement at $T{=}10$. (iii) The compute-bound explosion kernel reaches 5.4$\times$ on the same machine, so the cores are not the limit. Heterogeneous cores add a second effect: threads 5--10 run on efficiency cores, so all curves bend after $T{=}4$.
 
-\subsection{Serial vs.\ Parallel: Speedup and Trends}
-Speedup grows with threads but stays well below ideal: 1.6--1.8\(\times\) with 2 threads
-(efficiency 80--89\%), 2.8--3.1\(\times\) with 4 (69--76\%), and about 4--4.5\(\times\) with 10
-(39--45\%). Fig.~\ref{fig:scaling} shows the bend after 4 threads, where extra threads land on
-efficiency cores: from 4 to 10 threads (tiled, dynamic, \(n=2048\)) speedup only rises from
-2.91\(\times\) to 4.17\(\times\), so the six E-cores together add about 1.3 serial runs, roughly a
-fifth of a serial run each. Even 4 P-cores give only 2.9\(\times\); the serial baseline runs one
-core at its highest clock, while four busy cores share one L2 and (we believe) clock lower.
-We could not read the clock from user space, so this is an explanation, not a measurement.
+\subsection{Comparing the two coordination strategies}
+Design A trades a per-write cost (an atomic CAS on every raise) for perfect load balance and no redundant work; its weakness is barrier count, which dominates small inputs. Design B trades atomics for messages, rounds and redundant expansions (up to 11\% more expansions than slab at $C{=}4$ cyclic, 2.83M vs.\ 2.55M); its weakness is that performance depends on the partition. When the partition is chosen well (cyclic, $C{=}64$), B is the fastest configuration we measured, and it is the only one that runs in the browser.
 
-Across sizes the strategies diverge: from \(n=2048\) to \(4096\) at 10 threads, \code{tiled}
-keeps most of its speedup (4.54\(\to\)3.91\(\times\) dynamic, 4.29\(\to\)4.01\(\times\) static) while
-\code{rows} loses almost half (4.14\(\to\)2.32\(\times\) static, 3.72\(\to\)2.53\(\times\) dynamic).
+\subsection{Runtime, memory and coordination tradeoff}
+Chunk size in Design B is the clearest tradeoff. Smaller chunks improve balance but increase cross-owner borders: message memory grows from 0.64 MB ($C{=}64$) to 10.5 MB ($C{=}4$) per relight, rounds grow from 7 to 10, and runtime grows from 18.7 to 25.7 ms at $T{=}8$. Larger chunks reduce communication but, under slab assignment, concentrate clustered work on few threads.
 
-\subsection{Design Choice 1: Row vs.\ Tile Partitioning}
-Both versions compute identical sums in the same order; they differ only in which part of
-\(C\) a thread owns and therefore how often \(A\) and \(B\) cross the cache. A thread computing
-row \(i\) walks through all of \(B\): 16~MiB at \(n=2048\) (exactly the P-core L2) but 64~MiB at
-\(n=4096\), which cannot stay on chip, so every row streams \(B\) from memory again. A thread
-computing a 128\(\times\)128 tile needs only one 2~MiB strip each of \(A\) and \(B\) and reuses
-each strip 128 times. At \(n=2048\) the two are close (4.54 vs.\ 4.14\(\times\) at 10 threads, and
-\code{rows} static beats \code{tiled} static at 2 threads). At \(n=4096\) \code{tiled} is
-1.6--1.7\(\times\) faster than \code{rows} at 4 and 10 threads (Table~\ref{tab:main}). The price
-is complexity and memory: a private 64~KiB buffer per thread and an extra copy of every tile.
+\subsection{Outliers and trends}
+Run-to-run variation is small (most min--max ranges are within 5\% of the median), but isolated slow runs occur, for example 47.5 ms against a 42.7 ms median (B, $T{=}4$, large world) and 36.7 ms against 33.3 ms (slab $C{=}32$, $T{=}4$), most likely when the OS migrates a thread between core types. Medians make the reported numbers robust to these. The overall trend is steep scaling from 1 to 4 threads (performance cores), flattening from 4 to 8, and a plateau or slight decline from 8 to 10, where Design B's message count doubles (448K $\rightarrow$ 898K on the large world).
 
-\subsection{Design Choice 2: Static vs.\ Dynamic Scheduling}
-The better schedule depends on the strategy. \textbf{Rows prefer static}: 4.14 vs.\ 3.72\(\times\)
-at \(n=2048\), 10 threads, static ahead at every thread count above 3 in E3, and 4.86 vs.\
-3.71\(\times\) at \(n=737\). Rows cost the same, so dynamic has nothing to balance but still pays for
-a shared counter per row and gives neighbouring rows to different threads. At \(n=737\) a row of
-\(C\) is 2948~bytes, not a multiple of the 128-byte cache line, so neighbouring rows written by
-different threads share a cache line (false sharing), our best explanation for dynamic's
-weakness there. \textbf{Tiles prefer dynamic}, most when tasks are few: at \(n=737\),
-\(T=128\) there are 36 tiles for 10 threads; static gives 4 tiles to six threads and 3 to four
-regardless of core type, so P-core threads wait for E-core threads. Dynamic lets fast threads
-take more: 7.96 vs.\ 6.55\(\times\). With 1024 tiles (\(n=4096\)) the two are within noise
-(3.91 vs.\ 4.01\(\times\)). One result we cannot fully explain is \code{tiled}/static with 2 threads
-(1.34\(\times\) in E1, 1.31\(\times\) in E3); we suspect macOS sometimes places one thread on an E-core,
-but macOS does not let OpenMP pin threads, so we could not test it.
+\section{Browser Deployment: BlockBrawl}
+The engine is exported through a small C API (\texttt{vx\_init}, \texttt{vx\_set}, \texttt{vx\_relight(mode, threads, chunk)}, \texttt{vx\_explode}) and called from a three.js~\cite{threejs} game. SharedArrayBuffer requires cross-origin isolation, so the deployment sets \texttt{Cross-Origin-Opener-Policy: same-origin} and \texttt{Cross-Origin-Embedder-Policy: require-corp}. Two players connect peer-to-peer over WebRTC (PeerJS~\cite{peerjs} for discovery). Both generate the same world from a shared seed, and the host orders every edit and TNT trigger, so both deterministic engines stay in lockstep; after a test match with a 258-block chain reaction both peers' block and light arrays hashed identically. The HUD shows relight time, messages and rounds; keys switch serial/cyclic/slab and the thread count live, colour chunks by owning thread, and open an in-game benchmark (E8).
 
-\subsection{Requirement Identification: Choices Settled by Measurement}
-\emph{Is tiling worth it here?} Our first run said no; the vectorisation report explained why,
-and the private-buffer fix made \code{tiled} the faster strategy in every case except 1--2
-threads with static scheduling. \emph{Which tile size?} E4 found \(T=128\) best at both sizes,
-so E1--E3 use it. \emph{Is the \(n=737\) speedup real?} E2 showed efficiencies above 100\%
-(3.40\(\times\) on 2 threads). E6 shows one-thread \code{tiled} with \(T=128\) is already
-1.93\(\times\) faster than serial, while one-thread \code{rows} equals serial. So the superlinear
-part comes from cache blocking, and the thread-only speedup is \(16.5/4.0 \approx 4.1\times\) on
-10 threads, close to the \(n=2048\) result.
-
-\subsection{Conflicting Requirements: Tile Size}
-Tile size trades runtime, memory and coordination (Table~\ref{tab:tiles}). Small tiles give many
-tasks (good balance) but short inner loops (4 NEON vectors at \(T=16\)) and little reuse of each
-\(B\) strip. Large tiles reuse more, but the private buffer grows as \(T^2\) and stops fitting the
-64~KiB L1 after \(T=128\), and there are few tasks: at \(T=512\), \(n=2048\) only 16 tiles for 10
-threads, leaving 4 threads idle in the second round. \(T=128\) is where the buffer still fits L1
-and there are still 25+ tasks per thread. We also traded a little speed for bit-exact results
-by disabling fused multiply-add (\code{-ffp-contract=off}).
-
-\subsection{Interdependence: Partitioning, Computation and Assembly}
-The partition decides the memory traffic of the computation (all of \(B\) per row vs.\ two strips
-per tile), which decides whether the same arithmetic is memory-bound (Section~\ref{sec:bottleneck}).
-It decides assembly: rows write in place, while tiles need a private buffer and an explicit copy
-into \(C\), still race-free because tiles never overlap. It decides the task count, which decides
-the schedule: 2048 equal rows need no balancing, 36 uneven tiles on mixed cores do. Tile size
-touches all three, which is why it had to be measured.
-
-\subsection{Outliers and Noise}
-Of 527 timed parallel runs only two were outliers: \code{tiled}/static/10 threads at \(n=2048\)
-(0.230~s vs.\ median 0.134~s) and \code{rows}/dynamic/8 threads (0.262 vs.\ 0.186~s); both look
-like another process briefly taking a core, and the median absorbs them. The widest spreads are
-the memory-bound \code{rows} runs at \(n=4096\) (3.26--4.13~s at 2 threads). Temperature mattered:
-in a first run without pauses the serial time at \(n=2048\) crept from 0.573 to 0.700~s (+22\%);
-with 30~s pauses it stayed within 0.571--0.601~s (5\%) across experiments.
-
-\subsection{Loop Order and Fair Speedup}
-\label{sec:looporder}
-With one thread the naive \code{i-j-k} loop is 11.8\(\times\) slower at \(n=1024\) and
-17.3\(\times\) slower at \(n=2048\) (Table~\ref{tab:single}). Using it as baseline would report
-\(10.39/0.1265 = 82\times\) ``speedup'' on a 10-core chip, mostly a loop-order effect.
-
-% ---------------------------------------------------------------------------
-\section{Bottleneck: Memory Bandwidth of Row Partitioning}
-\label{sec:bottleneck}
-For \code{rows} at \(n=4096\), each of 4096 rows reads all of \(B\) (64~MiB): 256~GiB
-(\(\approx\)275~GB) in total. At 2.04~s (10 threads, dynamic) that is \(\approx\)135~GB/s, above
-the M4's \(\approx\)120~GB/s \cite{applem4}; it works only because threads on neighbouring rows
-share part of \(B\) in cache. At \(n=2048\) the same count gives 34~GB in 0.139~s
-(\(\approx\)250~GB/s), twice what DRAM can deliver, so most of \(B\) must come from the 16~MiB L2,
-which \(B\) fits at that size; this is why \code{rows} scales at 2048 but not at 4096.
-\code{tiled} (\(T=128\)) reads a 2~MiB strip of \(A\) and of \(B\) per tile, \(\approx\)4.3~GB
-in total, 64\(\times\) less, i.e.\ \(\approx\)3.3~GB/s at 1.29~s, so it is compute-bound.
-The scaling agrees: from 4 to 10 threads \code{rows} at \(n=4096\) improves only from
-1.72\(\times\) to 2.32\(\times\) (no extra bandwidth to use), while \code{tiled} goes from
-2.76\(\times\) to 4.01\(\times\). One serial core needs only \(\approx\)53~GB/s, so the baseline
-itself is barely affected (26.6 vs.\ 29.9~GFLOP/s at \(n=2048\)).
-
-% ---------------------------------------------------------------------------
 \section{Conclusion}
-A serial reference and an OpenMP version of dense matrix multiplication were verified with 265
-checks, including the uneven PDCRemainder-737 case and exact integer tests. On the Apple M4 the
-best configuration, 128\(\times\)128 tiles with a dynamic schedule, achieves 4.54\(\times\) at
-\(n=2048\), 3.91\(\times\) at \(n=4096\) (static 4.01\(\times\), a tie within noise) and
-7.96\(\times\) at \(n=737\), of which 1.93\(\times\) comes from tiling alone. Row partitioning is
-simpler and adequate while \(B\) fits in cache, but is bandwidth-bound beyond that. Scaling past 4
-threads is weak for every version because extra threads run on efficiency cores. The way work is
-divided mattered more than the number of threads, the right schedule depended on task count and
-uniformity, and several assumptions were only resolved by measurement. Future work: packing \(B\)
-into contiguous tiles, hand-vectorised micro-kernels \cite{goto}, and comparison with a tuned
-BLAS.
+Voxel lighting is an irregular, memory-bound graph problem. Two parallel designs with opposite coordination strategies both reach the memory-bandwidth ceiling of 3.1$\times$ on large worlds, with Design B reaching 3.40$\times$ when its partition is chosen by measurement (cyclic, large chunks). Explosions, being compute-bound, reach 5.5$\times$. All results are byte-identical to a verified serial reference across 445 checks, and the same parallel C++ runs inside a deployed multiplayer game. Future work: incremental relighting around an edit, a hybrid design that uses atomics only on chunk borders, and thread pinning to performance cores.
 
-% ---------------------------------------------------------------------------
 \section*{Member Contributions}
-\begin{itemize}
-\item \textbf{Muhammad Haris (2023428)}: OpenMP implementation (\code{rows}, \code{tiled},
-runtime scheduling), vectorisation analysis and the private-buffer fix, design sections.
-\item \textbf{Muhammad Bilal Shaikh (2023802)}: serial and naive baselines, input generator and
-comparison rule, correctness test suite and mutation check.
-\item \textbf{Raja Bilal Khurram (2023591)}: benchmark driver and experiment scripts (E1--E6),
-measurements, figures and tables, results and bottleneck analysis.
-\end{itemize}
-All members reviewed the results and the final report.
+\begin{center}\footnotesize
+\begin{tabular}{@{}lp{0.62\columnwidth}@{}}
+\toprule
+Member & Contribution \\
+\midrule
+Muhammad Haris & Design B (pthreads owner-computes chunks, messages, sense-reversing barrier); WebAssembly build, BlockBrawl game and multiplayer, Vercel deployment; browser experiment E8 \\
+Muhammad Bilal Shaikh & World generator and serial reference (Dial's algorithm); Design A (OpenMP shared frontier, atomics, scheduling); correctness suite with brute-force solver, PDCRemainder-737 and boundary cases \\
+Raja Bilal Khurram & Benchmark driver and experiments E1--E7, bandwidth test, figures and tables; analysis of bottleneck, tradeoffs, outliers and trends; report \\
+\bottomrule
+\end{tabular}
+\end{center}
 
-\section*{Acknowledgment and Reused Material}
-The starting point of the code base was the public repository by M.~Saim, A.~Sharjeel and
-M.~Fahim \cite{basecode}; we reused its row and tile partitioning with \code{schedule(runtime)},
-dropped its CUDA part, and re-measured everything on our own hardware. An AI assistant (Claude,
-Anthropic) was used to help add new concepts to the reused code base (additional tests and
-experiments, and the private-buffer tiled kernel) and to help prepare the documentation and
-this report.
+\section*{Credits and Reused Material}
+Dial's bucket algorithm~\cite{dial1969} and the delta-stepping idea~\cite{meyer2003} are from the literature; the Fibonacci-sphere ray directions follow~\cite{gonzalez2010}. The browser build uses Emscripten~\cite{zakai2011}, three.js~\cite{threejs}, PeerJS~\cite{peerjs}, Vite, and the Press Start 2P font (SIL Open Font License). All engine, test, benchmark and game code and all textures were written for this project; no Minecraft assets are used. Report and figure conventions follow our Project~1. Claude (Anthropic) was used as a coding and writing assistant.
 
-\begin{thebibliography}{00}
-\bibitem{basecode} M. Saim, A. Sharjeel, and M. Fahim, ``Dense matrix multiplication: OpenMP (CPU) vs CUDA (GPU),'' GitHub repository, 2026. [Online]. Available: \url{https://github.com/AliSharjeell/pdc-project}
-\bibitem{openmp} OpenMP Architecture Review Board, ``OpenMP Application Programming Interface, Version 5.2,'' Nov. 2021. [Online]. Available: \url{https://www.openmp.org/specifications/}
-\bibitem{goto} K. Goto and R. A. van de Geijn, ``Anatomy of high-performance matrix multiplication,'' \emph{ACM Trans. Math. Softw.}, vol. 34, no. 3, pp. 1--25, 2008.
-\bibitem{applem4} Apple Inc., ``Apple introduces M4 chip,'' press release, May 2024. [Online]. Available: \url{https://www.apple.com/newsroom/}
+\section*{Build and Run}
+\begin{lstlisting}
+cd engine && make && make test      # 445 checks
+cd engine && make bench             # E1-E7 -> results/
+uv run --no-project --with matplotlib \
+  python bench/plot.py              # figures/
+cd engine && make wasm              # browser engine
+cd game && npm install && npm run dev
+\end{lstlisting}
+Live game: \url{https://blockbrawl.vercel.app}.
+
+\begin{thebibliography}{9}
+\bibitem{dial1969} R.~B.~Dial, ``Algorithm 360: Shortest-path forest with topological ordering,'' \emph{Commun. ACM}, vol.~12, no.~11, pp.~632--633, 1969.
+\bibitem{meyer2003} U.~Meyer and P.~Sanders, ``$\Delta$-stepping: a parallelizable shortest path algorithm,'' \emph{J. Algorithms}, vol.~49, no.~1, pp.~114--152, 2003.
+\bibitem{gonzalez2010} \'{A}.~Gonz\'{a}lez, ``Measurement of areas on a sphere using Fibonacci and latitude--longitude lattices,'' \emph{Math. Geosci.}, vol.~42, pp.~49--64, 2010.
+\bibitem{mccalpin1995} J.~D.~McCalpin, ``Memory bandwidth and machine balance in current high performance computers,'' \emph{IEEE TCCA Newsletter}, pp.~19--25, Dec. 1995.
+\bibitem{zakai2011} A.~Zakai, ``Emscripten: an LLVM-to-JavaScript compiler,'' in \emph{Proc. OOPSLA Companion}, 2011, pp.~301--312.
+\bibitem{openmp} OpenMP Architecture Review Board, \emph{OpenMP Application Programming Interface, Version 5.2}, 2021.
+\bibitem{posix} IEEE, \emph{IEEE Std 1003.1-2017 (POSIX.1-2017)}, 2018.
+\bibitem{threejs} three.js contributors, ``three.js,'' \url{https://threejs.org}.
+\bibitem{peerjs} PeerJS contributors, ``PeerJS,'' \url{https://peerjs.com}.
 \end{thebibliography}
 
 \end{document}

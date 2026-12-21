@@ -1,122 +1,106 @@
-date: Mon Dec 21 02:12:45 PKT 2026
-os: Darwin 25.0.0 arm64
-cpu: Apple M4
-logical cpus: 10
-performance cores: 4
-efficiency cores: 6
-P-core L2 (bytes): 16777216
-E-core L2 (bytes): 4194304
-L1d per core (bytes): 65536
-memory (bytes): 17179869184
-compiler: g++-15 (Homebrew GCC 15.2.0) 15.2.0
-flags: -std=c++17 -O3 -march=native -fopenmp -ffp-contract=off
-== E4: tile size sweep (10 threads, dynamic) - run first, it picks T for E1-E3 ==
-n=2048  serial  -      -        t=1   tile=0    median=   0.5775 s  speedup=  1.00x    29.75 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=16   median=   0.2349 s  speedup=  2.46x    73.14 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=32   median=   0.1845 s  speedup=  3.13x    93.13 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=64   median=   0.1506 s  speedup=  3.84x   114.09 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1216 s  speedup=  4.75x   141.24 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=256  median=   0.1389 s  speedup=  4.16x   123.65 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=512  median=   0.1618 s  speedup=  3.57x   106.18 GFLOP/s  outliers=0  OK
-n=4096  serial  -      -        t=1   tile=0    median=   5.3047 s  speedup=  1.00x    25.91 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=16   median=   2.3618 s  speedup=  2.25x    58.19 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=32   median=   1.8976 s  speedup=  2.80x    72.43 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=64   median=   1.4316 s  speedup=  3.71x    96.00 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=128  median=   1.3217 s  speedup=  4.01x   103.99 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=256  median=   1.6489 s  speedup=  3.22x    83.35 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=512  median=   1.8674 s  speedup=  2.84x    73.60 GFLOP/s  outliers=0  OK
-== E1: main matrix (2 sizes x 3 thread counts x 2 strategies x 2 schedules) ==
-n=2048  serial  -      -        t=1   tile=0    median=   0.5747 s  speedup=  1.00x    29.89 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=2   tile=0    median=   0.3619 s  speedup=  1.59x    47.47 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=4   tile=0    median=   0.2209 s  speedup=  2.60x    77.77 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=10  tile=0    median=   0.1389 s  speedup=  4.14x   123.73 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=2   tile=0    median=   0.3709 s  speedup=  1.55x    46.32 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=4   tile=0    median=   0.2306 s  speedup=  2.49x    74.49 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=10  tile=0    median=   0.1545 s  speedup=  3.72x   111.16 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=2   tile=128  median=   0.4303 s  speedup=  1.34x    39.93 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=4   tile=128  median=   0.2022 s  speedup=  2.84x    84.96 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=10  tile=128  median=   0.1338 s  speedup=  4.29x   128.39 GFLOP/s  outliers=1  OK
-n=2048  openmp  tiled  dynamic  t=2   tile=128  median=   0.3240 s  speedup=  1.77x    53.02 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=4   tile=128  median=   0.1884 s  speedup=  3.05x    91.17 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1265 s  speedup=  4.54x   135.77 GFLOP/s  outliers=0  OK
-n=4096  serial  -      -        t=1   tile=0    median=   5.1653 s  speedup=  1.00x    26.61 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   static   t=2   tile=0    median=   3.3898 s  speedup=  1.52x    40.55 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   static   t=4   tile=0    median=   3.0064 s  speedup=  1.72x    45.72 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   static   t=10  tile=0    median=   2.2312 s  speedup=  2.32x    61.60 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   dynamic  t=2   tile=0    median=   3.7874 s  speedup=  1.36x    36.29 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   dynamic  t=4   tile=0    median=   2.7085 s  speedup=  1.91x    50.74 GFLOP/s  outliers=0  OK
-n=4096  openmp  rows   dynamic  t=10  tile=0    median=   2.0425 s  speedup=  2.53x    67.29 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  static   t=2   tile=128  median=   3.2090 s  speedup=  1.61x    42.83 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  static   t=4   tile=128  median=   1.8687 s  speedup=  2.76x    73.55 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  static   t=10  tile=128  median=   1.2894 s  speedup=  4.01x   106.59 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=2   tile=128  median=   2.8880 s  speedup=  1.79x    47.59 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=4   tile=128  median=   1.7834 s  speedup=  2.90x    77.07 GFLOP/s  outliers=0  OK
-n=4096  openmp  tiled  dynamic  t=10  tile=128  median=   1.3221 s  speedup=  3.91x   103.96 GFLOP/s  outliers=0  OK
-== E2: uneven partition PDCRemainder-737 ==
-n=737   serial  -      -        t=1   tile=0    median=   0.0318 s  speedup=  1.00x    25.16 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   static   t=2   tile=0    median=   0.0168 s  speedup=  1.89x    47.63 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   static   t=4   tile=0    median=   0.0103 s  speedup=  3.08x    77.39 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   static   t=10  tile=0    median=   0.0066 s  speedup=  4.86x   122.20 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   dynamic  t=2   tile=0    median=   0.0246 s  speedup=  1.29x    32.53 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   dynamic  t=4   tile=0    median=   0.0129 s  speedup=  2.47x    62.20 GFLOP/s  outliers=0  OK
-n=737   openmp  rows   dynamic  t=10  tile=0    median=   0.0086 s  speedup=  3.71x    93.30 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=2   tile=32   median=   0.0146 s  speedup=  2.18x    54.85 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=2   tile=128  median=   0.0094 s  speedup=  3.40x    85.51 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=4   tile=32   median=   0.0084 s  speedup=  3.80x    95.62 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=4   tile=128  median=   0.0060 s  speedup=  5.32x   133.95 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=10  tile=32   median=   0.0069 s  speedup=  4.63x   116.44 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  static   t=10  tile=128  median=   0.0049 s  speedup=  6.55x   164.71 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=2   tile=32   median=   0.0166 s  speedup=  1.91x    48.11 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=2   tile=128  median=   0.0100 s  speedup=  3.18x    80.10 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=4   tile=32   median=   0.0079 s  speedup=  4.02x   101.09 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=4   tile=128  median=   0.0056 s  speedup=  5.69x   143.12 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=10  tile=32   median=   0.0054 s  speedup=  5.92x   148.93 GFLOP/s  outliers=0  OK
-n=737   openmp  tiled  dynamic  t=10  tile=128  median=   0.0040 s  speedup=  7.96x   200.36 GFLOP/s  outliers=0  OK
-== E3: thread scaling 1..10 at n=2048 ==
-n=2048  serial  -      -        t=1   tile=0    median=   0.5705 s  speedup=  1.00x    30.11 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=1   tile=0    median=   0.5762 s  speedup=  0.99x    29.82 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=2   tile=0    median=   0.3642 s  speedup=  1.57x    47.17 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=3   tile=0    median=   0.2919 s  speedup=  1.95x    58.86 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=4   tile=0    median=   0.2310 s  speedup=  2.47x    74.38 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=5   tile=0    median=   0.1919 s  speedup=  2.97x    89.54 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=6   tile=0    median=   0.1807 s  speedup=  3.16x    95.08 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=7   tile=0    median=   0.1664 s  speedup=  3.43x   103.24 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=8   tile=0    median=   0.1585 s  speedup=  3.60x   108.36 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=9   tile=0    median=   0.1520 s  speedup=  3.75x   113.02 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   static   t=10  tile=0    median=   0.1529 s  speedup=  3.73x   112.33 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=1   tile=0    median=   0.6344 s  speedup=  0.90x    27.08 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=2   tile=0    median=   0.3719 s  speedup=  1.53x    46.20 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=3   tile=0    median=   0.2855 s  speedup=  2.00x    60.17 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=4   tile=0    median=   0.2422 s  speedup=  2.36x    70.95 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=5   tile=0    median=   0.2207 s  speedup=  2.58x    77.84 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=6   tile=0    median=   0.2019 s  speedup=  2.83x    85.10 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=7   tile=0    median=   0.1884 s  speedup=  3.03x    91.20 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=8   tile=0    median=   0.1862 s  speedup=  3.06x    92.25 GFLOP/s  outliers=1  OK
-n=2048  openmp  rows   dynamic  t=9   tile=0    median=   0.1781 s  speedup=  3.20x    96.46 GFLOP/s  outliers=0  OK
-n=2048  openmp  rows   dynamic  t=10  tile=0    median=   0.1770 s  speedup=  3.22x    97.05 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=1   tile=128  median=   0.6145 s  speedup=  0.93x    27.96 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=2   tile=128  median=   0.4358 s  speedup=  1.31x    39.42 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=3   tile=128  median=   0.2366 s  speedup=  2.41x    72.62 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=4   tile=128  median=   0.2029 s  speedup=  2.81x    84.67 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=5   tile=128  median=   0.1842 s  speedup=  3.10x    93.26 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=6   tile=128  median=   0.1672 s  speedup=  3.41x   102.77 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=7   tile=128  median=   0.1592 s  speedup=  3.58x   107.95 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=8   tile=128  median=   0.1504 s  speedup=  3.79x   114.21 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=9   tile=128  median=   0.1464 s  speedup=  3.90x   117.35 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  static   t=10  tile=128  median=   0.1418 s  speedup=  4.02x   121.15 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=1   tile=128  median=   0.5815 s  speedup=  0.98x    29.54 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=2   tile=128  median=   0.3329 s  speedup=  1.71x    51.61 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=3   tile=128  median=   0.2475 s  speedup=  2.31x    69.42 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=4   tile=128  median=   0.1964 s  speedup=  2.91x    87.48 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=5   tile=128  median=   0.1800 s  speedup=  3.17x    95.46 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=6   tile=128  median=   0.1644 s  speedup=  3.47x   104.49 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=7   tile=128  median=   0.1565 s  speedup=  3.65x   109.77 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=8   tile=128  median=   0.1482 s  speedup=  3.85x   115.94 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=9   tile=128  median=   0.1463 s  speedup=  3.90x   117.42 GFLOP/s  outliers=0  OK
-n=2048  openmp  tiled  dynamic  t=10  tile=128  median=   0.1369 s  speedup=  4.17x   125.52 GFLOP/s  outliers=0  OK
-== E5: naive i-j-k vs i-k-j serial (loop order only, no threads) ==
-n=1024  serial  -      -        t=1   tile=0    median=   0.0760 s  speedup=  1.00x    28.25 GFLOP/s  outliers=0  OK
-n=1024  naive   -      -        t=1   tile=0    median=   0.8997 s  speedup=  0.08x     2.39 GFLOP/s  outliers=0  OK
-n=2048  serial  -      -        t=1   tile=0    median=   0.6009 s  speedup=  1.00x    28.59 GFLOP/s  outliers=0  OK
-n=2048  naive   -      -        t=1   tile=0    median=  10.3927 s  speedup=  0.06x     1.65 GFLOP/s  outliers=0  OK
-done: results/summary_*.csv
+== E1
+[E1] world 256x128x256 (8653320 padded cells, seed 1)
+  serial  T=1  -              median     12.83 ms (setup    4.98, prop     7.85)  min    12.36 max    13.14  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=1  static         median     13.96 ms (setup    4.95, prop     9.01)  min    13.38 max    14.42  speedup  0.92x  eff   92%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  static         median      7.81 ms (setup    2.68, prop     5.06)  min     7.71 max     8.08  speedup  1.64x  eff   82%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median      5.19 ms (setup    1.56, prop     3.60)  min     5.02 max     5.81  speedup  2.47x  eff   62%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median      5.86 ms (setup    1.28, prop     4.49)  min     5.58 max     6.20  speedup  2.19x  eff   27%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median      6.72 ms (setup    1.28, prop     5.41)  min     6.09 max     6.79  speedup  1.91x  eff   19%  msgs 0 rounds 0 imb 1.00
+  pt      T=1  cyclic/C16     median     15.63 ms (setup    5.32, prop    10.31)  min    15.10 max    15.91  speedup  0.82x  eff   82%  msgs 0 rounds 2 imb 1.00
+  pt      T=2  cyclic/C16     median      8.78 ms (setup    2.86, prop     5.92)  min     8.60 max     9.05  speedup  1.46x  eff   73%  msgs 81393 rounds 7 imb 1.00
+  pt      T=4  cyclic/C16     median      5.24 ms (setup    1.60, prop     3.61)  min     4.80 max     5.55  speedup  2.45x  eff   61%  msgs 81393 rounds 7 imb 1.02
+  pt      T=8  cyclic/C16     median      4.64 ms (setup    1.38, prop     3.33)  min     4.22 max     5.09  speedup  2.76x  eff   35%  msgs 81393 rounds 7 imb 1.11
+  pt      T=10 cyclic/C16     median      4.65 ms (setup    1.41, prop     3.21)  min     4.30 max     5.09  speedup  2.76x  eff   28%  msgs 161589 rounds 9 imb 1.07
+[E1] world 512x256x512 (68162568 padded cells, seed 1)
+  serial  T=1  -              median    104.40 ms (setup   37.75, prop    66.74)  min   101.93 max   108.74  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=1  static         median    110.91 ms (setup   38.33, prop    72.34)  min   109.65 max   115.87  speedup  0.94x  eff   94%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  static         median     65.32 ms (setup   20.41, prop    44.88)  min    65.08 max    68.26  speedup  1.60x  eff   80%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median     38.88 ms (setup   11.33, prop    27.40)  min    38.00 max    38.98  speedup  2.69x  eff   67%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     33.43 ms (setup    8.92, prop    24.33)  min    32.96 max    34.45  speedup  3.12x  eff   39%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median     34.02 ms (setup    8.92, prop    24.79)  min    33.00 max    34.14  speedup  3.07x  eff   31%  msgs 0 rounds 0 imb 1.00
+  pt      T=1  cyclic/C16     median    122.25 ms (setup   41.49, prop    80.89)  min   119.80 max   123.51  speedup  0.85x  eff   85%  msgs 0 rounds 2 imb 1.00
+  pt      T=2  cyclic/C16     median     72.29 ms (setup   22.27, prop    50.06)  min    71.37 max    73.13  speedup  1.44x  eff   72%  msgs 448145 rounds 7 imb 1.01
+  pt      T=4  cyclic/C16     median     42.71 ms (setup   12.42, prop    30.25)  min    42.46 max    47.52  speedup  2.44x  eff   61%  msgs 448145 rounds 7 imb 1.04
+  pt      T=8  cyclic/C16     median     33.70 ms (setup   11.13, prop    22.73)  min    33.19 max    34.58  speedup  3.10x  eff   39%  msgs 448145 rounds 7 imb 1.05
+  pt      T=10 cyclic/C16     median     33.78 ms (setup   10.38, prop    23.13)  min    33.31 max    34.37  speedup  3.09x  eff   31%  msgs 898166 rounds 11 imb 1.04
+== E2
+[E2] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=4  slab/C4        median     32.54 ms (setup    6.43, prop    26.10)  min    32.26 max    32.69  speedup  1.96x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C4        median     21.00 ms (setup    5.13, prop    15.83)  min    20.32 max    21.15  speedup  3.03x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C8        median     32.70 ms (setup    6.58, prop    26.09)  min    32.55 max    34.61  speedup  1.95x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C8        median     20.99 ms (setup    5.14, prop    15.81)  min    20.94 max    21.53  speedup  3.03x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C16       median     32.76 ms (setup    6.77, prop    25.95)  min    32.49 max    33.43  speedup  1.94x  eff   49%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C16       median     20.84 ms (setup    5.28, prop    15.72)  min    20.70 max    22.05  speedup  3.05x  eff   38%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C32       median     33.25 ms (setup    6.71, prop    26.49)  min    32.92 max    36.72  speedup  1.91x  eff   48%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C32       median     21.81 ms (setup    5.38, prop    16.44)  min    21.66 max    22.20  speedup  2.92x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  slab/C64       median     35.46 ms (setup    7.67, prop    27.66)  min    34.66 max    36.02  speedup  1.79x  eff   45%  msgs 35598 rounds 7 imb 1.94
+  pt      T=8  slab/C64       median     22.28 ms (setup    5.36, prop    16.78)  min    21.88 max    22.79  speedup  2.86x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=4  cyclic/C4      median     30.48 ms (setup    7.36, prop    23.18)  min    30.40 max    32.43  speedup  2.09x  eff   52%  msgs 1312074 rounds 10 imb 1.01
+  pt      T=8  cyclic/C4      median     25.74 ms (setup    7.90, prop    17.71)  min    24.75 max    26.14  speedup  2.47x  eff   31%  msgs 1312074 rounds 10 imb 1.02
+  pt      T=4  cyclic/C8      median     28.03 ms (setup    6.74, prop    21.29)  min    27.17 max    28.32  speedup  2.27x  eff   57%  msgs 650114 rounds 7 imb 1.02
+  pt      T=8  cyclic/C8      median     22.92 ms (setup    6.55, prop    16.26)  min    22.64 max    23.35  speedup  2.78x  eff   35%  msgs 650114 rounds 7 imb 1.07
+  pt      T=4  cyclic/C16     median     26.87 ms (setup    6.73, prop    20.01)  min    26.00 max    27.39  speedup  2.37x  eff   59%  msgs 324014 rounds 7 imb 1.04
+  pt      T=8  cyclic/C16     median     21.06 ms (setup    6.00, prop    15.07)  min    20.51 max    21.27  speedup  3.02x  eff   38%  msgs 324014 rounds 7 imb 1.06
+  pt      T=4  cyclic/C32     median     26.25 ms (setup    6.51, prop    19.74)  min    25.48 max    27.11  speedup  2.42x  eff   61%  msgs 161189 rounds 7 imb 1.04
+  pt      T=8  cyclic/C32     median     20.28 ms (setup    5.59, prop    14.34)  min    19.86 max    20.84  speedup  3.14x  eff   39%  msgs 161189 rounds 7 imb 1.09
+  pt      T=4  cyclic/C64     median     26.35 ms (setup    7.03, prop    19.52)  min    26.19 max    26.68  speedup  2.41x  eff   60%  msgs 80111 rounds 7 imb 1.09
+  pt      T=8  cyclic/C64     median     18.70 ms (setup    5.51, prop    13.46)  min    18.00 max    19.95  speedup  3.40x  eff   43%  msgs 80111 rounds 7 imb 1.13
+== E3
+[E3] world 512x128x512 (34345480 padded cells, seed 1)
+  omp     T=2  static         median     37.06 ms (setup   10.91, prop    26.12)  min    36.70 max    37.44  speedup  1.67x  eff   83%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  static         median     23.33 ms (setup    6.32, prop    16.91)  min    23.12 max    23.51  speedup  2.65x  eff   66%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     21.24 ms (setup    4.92, prop    16.27)  min    20.82 max    21.89  speedup  2.91x  eff   36%  msgs 0 rounds 0 imb 1.00
+  omp     T=10 static         median     20.97 ms (setup    4.84, prop    16.39)  min    20.80 max    21.68  speedup  2.95x  eff   29%  msgs 0 rounds 0 imb 1.00
+  omp     T=2  dynamic        median     43.49 ms (setup   10.94, prop    32.45)  min    42.44 max    44.41  speedup  1.42x  eff   71%  msgs 0 rounds 0 imb 1.00
+  omp     T=4  dynamic        median     29.20 ms (setup    6.57, prop    22.48)  min    28.71 max    29.57  speedup  2.12x  eff   53%  msgs 0 rounds 0 imb 1.03
+  omp     T=8  dynamic        median     24.83 ms (setup    5.02, prop    19.89)  min    24.63 max    25.19  speedup  2.49x  eff   31%  msgs 0 rounds 0 imb 1.20
+  omp     T=10 dynamic        median     24.31 ms (setup    4.72, prop    19.58)  min    23.97 max    25.45  speedup  2.54x  eff   25%  msgs 0 rounds 0 imb 1.30
+== E4
+[E4] world 737x64x737 (36043986 padded cells, seed 737)
+  serial  T=1  -              median     82.17 ms (setup   20.71, prop    61.46)  min    81.74 max    83.23  speedup  1.00x  eff  100%  msgs 0 rounds 0 imb 0.00
+  omp     T=3  static         median     37.68 ms (setup    8.09, prop    29.43)  min    37.34 max    37.99  speedup  2.18x  eff   73%  msgs 0 rounds 0 imb 1.00
+  omp     T=5  static         median     34.45 ms (setup    7.52, prop    26.88)  min    33.63 max    36.40  speedup  2.39x  eff   48%  msgs 0 rounds 0 imb 1.00
+  omp     T=7  static         median     29.91 ms (setup    6.01, prop    23.92)  min    29.10 max    30.37  speedup  2.75x  eff   39%  msgs 0 rounds 0 imb 1.00
+  omp     T=8  static         median     28.75 ms (setup    5.61, prop    23.08)  min    27.90 max    29.68  speedup  2.86x  eff   36%  msgs 0 rounds 0 imb 1.00
+  pt      T=3  slab/C16       median     61.47 ms (setup   10.10, prop    51.36)  min    59.85 max    62.05  speedup  1.34x  eff   45%  msgs 19710 rounds 7 imb 1.81
+  pt      T=5  slab/C16       median     42.37 ms (setup    8.65, prop    33.70)  min    41.52 max    43.73  speedup  1.94x  eff   39%  msgs 45042 rounds 7 imb 1.88
+  pt      T=7  slab/C16       median     32.99 ms (setup    7.02, prop    25.93)  min    32.12 max    33.89  speedup  2.49x  eff   36%  msgs 79658 rounds 7 imb 1.89
+  pt      T=8  slab/C16       median     30.50 ms (setup    6.38, prop    24.15)  min    30.12 max    31.25  speedup  2.69x  eff   34%  msgs 82894 rounds 7 imb 1.87
+  pt      T=3  cyclic/C16     median     47.23 ms (setup    9.78, prop    37.22)  min    46.34 max    47.83  speedup  1.74x  eff   58%  msgs 1150601 rounds 9 imb 1.01
+  pt      T=5  cyclic/C16     median     43.69 ms (setup   10.34, prop    33.63)  min    41.90 max    45.16  speedup  1.88x  eff   38%  msgs 1150601 rounds 9 imb 1.02
+  pt      T=7  cyclic/C16     median     34.91 ms (setup    8.32, prop    26.86)  min    34.57 max    36.09  speedup  2.35x  eff   34%  msgs 1150601 rounds 9 imb 1.02
+  pt      T=8  cyclic/C16     median     33.88 ms (setup    7.63, prop    25.59)  min    32.98 max    35.07  speedup  2.43x  eff   30%  msgs 1150601 rounds 9 imb 1.05
+== E5a
+[E5a] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=8  slab/C16       median     21.02 ms (setup    5.21, prop    15.72)  min    20.77 max    21.42  speedup  2.92x  eff   36%  msgs 70158 rounds 7 imb 1.96
+  pt      T=8  cyclic/C16     median     21.34 ms (setup    6.01, prop    15.16)  min    20.65 max    21.91  speedup  2.87x  eff   36%  msgs 324014 rounds 7 imb 1.06
+== E5b
+[E5b] world 512x128x512 (34345480 padded cells, seed 1)
+  pt      T=8  slab/C16       median     11.79 ms (setup    5.34, prop     6.43)  min    11.59 max    12.55  speedup  3.32x  eff   42%  msgs 35823 rounds 7 imb 1.05
+  pt      T=8  cyclic/C16     median     13.89 ms (setup    6.16, prop     7.45)  min    13.40 max    14.86  speedup  2.82x  eff   35%  msgs 155946 rounds 7 imb 1.06
+== E6a
+[E6a] world 256x96x256 (6523272 padded cells, seed 1)
+  blast: 6642 blocks destroyed, 4 waves, 4096 explosions, 2097152 rays
+  serial  T=1  blast          median     70.71 ms (setup    0.00, prop    70.71)  min    70.57 max    71.19  speedup  1.00x  eff  100%  msgs 0 rounds 4 imb 0.00
+  omp     T=1  blast          median     78.66 ms (setup    0.00, prop    78.66)  min    78.59 max    78.87  speedup  0.90x  eff   90%  msgs 0 rounds 4 imb 0.00
+  omp     T=2  blast          median     40.90 ms (setup    0.00, prop    40.90)  min    40.87 max    40.91  speedup  1.73x  eff   86%  msgs 0 rounds 4 imb 0.00
+  omp     T=4  blast          median     21.30 ms (setup    0.00, prop    21.30)  min    21.26 max    21.42  speedup  3.32x  eff   83%  msgs 0 rounds 4 imb 0.00
+  omp     T=8  blast          median     14.28 ms (setup    0.00, prop    14.28)  min    14.26 max    14.32  speedup  4.95x  eff   62%  msgs 0 rounds 4 imb 0.00
+  omp     T=10 blast          median     12.78 ms (setup    0.00, prop    12.78)  min    12.45 max    13.12  speedup  5.53x  eff   55%  msgs 0 rounds 4 imb 0.00
+== E6b
+[E6b] world 256x96x256 (6523272 padded cells, seed 1)
+  blast: 18839 blocks destroyed, 6 waves, 13824 explosions, 7077888 rays
+  serial  T=1  blast          median    229.31 ms (setup    0.00, prop   229.31)  min   228.63 max   229.76  speedup  1.00x  eff  100%  msgs 0 rounds 6 imb 0.00
+  omp     T=1  blast          median    256.85 ms (setup    0.00, prop   256.85)  min   256.26 max   257.39  speedup  0.89x  eff   89%  msgs 0 rounds 6 imb 0.00
+  omp     T=2  blast          median    133.21 ms (setup    0.00, prop   133.21)  min   133.03 max   133.36  speedup  1.72x  eff   86%  msgs 0 rounds 6 imb 0.00
+  omp     T=4  blast          median     69.58 ms (setup    0.00, prop    69.58)  min    69.17 max    72.06  speedup  3.30x  eff   82%  msgs 0 rounds 6 imb 0.00
+  omp     T=8  blast          median     47.66 ms (setup    0.00, prop    47.66)  min    47.36 max    47.94  speedup  4.81x  eff   60%  msgs 0 rounds 6 imb 0.00
+  omp     T=10 blast          median     42.87 ms (setup    0.00, prop    42.87)  min    42.77 max    43.14  speedup  5.35x  eff   53%  msgs 0 rounds 6 imb 0.00
+== E7
+  stream T=1  write   74.0 GB/s  read   32.2 GB/s
+  stream T=2  write   75.0 GB/s  read   63.0 GB/s
+  stream T=4  write   75.6 GB/s  read   72.9 GB/s
+  stream T=8  write  101.2 GB/s  read   94.2 GB/s
+  stream T=10 write  104.1 GB/s  read  101.1 GB/s
+done: results in ../results
+sh bench/run_all.sh  71.51s user 1.28s system 300% cpu 24.197 total

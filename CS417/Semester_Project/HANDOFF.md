@@ -4,9 +4,9 @@ This file is the running log for CS417 Project 2 ("BlockBrawl"). If you are a ne
 Claude session picking this up, read this file and `docs/DESIGN.md`, then continue
 from **Next steps**. Update the log and push after every milestone.
 
-- Repo: `Harris-giki/Semester7_GIKI`, folder `CS417/Project2_BlockBrawl/`
-- Branch: `cs417/project2-voxel-arena`
-- Project 1 (OpenMP matmul) is not in this repo; it lives on the user's Desktop
+- Repo: `Harris-giki/Semester7_GIKI`, folder `CS417/Semester_Project/` on `main` (it replaced the older OpenMP matrix-multiplication project there)
+- Branch: `main` (the old `cs417/project2-voxel-arena` branch was merged and deleted)
+- The older OpenMP matrix-multiplication project was removed from main; it is still in git history and on the user's Desktop
   (`~/Desktop/2023802_2023428_2023591`). We follow its conventions: g++-15 + OpenMP
   on macOS, median of 5 timed runs after 1 warm-up, IEEE report, same three members:
   Muhammad Haris (2023428), Muhammad Bilal Shaikh (2023802), Raja Bilal Khurram (2023591).

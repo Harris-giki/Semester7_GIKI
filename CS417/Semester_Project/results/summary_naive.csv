@@ -1,5 +1,0 @@
-label,n,impl,strategy,schedule,threads,tile,reps,median_s,min_s,max_s,speedup,efficiency,gflops,outliers,max_abs_err,correct
-naive,1024,serial,-,-,1,0,3,0.076013,0.075772,0.076195,1,1,28.2515,0,0,yes
-naive,1024,naive,-,-,1,0,3,0.899749,0.896739,0.909602,0.0844825,0.0844825,2.38676,0,0,yes
-naive,2048,serial,-,-,1,0,3,0.60092,0.593887,0.625739,1,1,28.5893,0,0,yes
-naive,2048,naive,-,-,1,0,3,10.3927,10.3223,10.576,0.0578215,0.0578215,1.65308,0,0,yes
