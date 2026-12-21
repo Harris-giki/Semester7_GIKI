@@ -98,8 +98,14 @@ loadEngine().then((eng) => {
   badge.innerHTML = E.threaded
     ? `engine ready · C++ → WebAssembly · <b>${E.cores}</b> logical cores · pthreads on Web Workers ✓`
     : 'engine ready · single-threaded fallback (page is not cross-origin isolated)';
-  const code = new URLSearchParams(location.search).get('room');
-  if (code) $('join-code').value = code.toUpperCase();
+  // invite link (?room=CODE): join straight away instead of leaving the friend on the menu,
+  // where "Create match" would put both players in separate waiting lobbies
+  const code = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+  if (code) {
+    history.replaceState(null, '', location.pathname);
+    $('join-code').value = code;
+    $('btn-join').click();
+  }
 }).catch((e) => { badge.textContent = 'engine failed to load: ' + e; console.error(e); });
 
 $('name').value = localStorage.getItem('bb-name') || `player${Math.floor(Math.random() * 900 + 100)}`;
@@ -119,6 +125,7 @@ $('btn-host').onclick = () => {
   localStorage.setItem('bb-name', myName());
   const code = randomCode();
   S.mode = 'host';
+  S.net?.close();
   S.net = new Net();
   wireNet(S.net);
   S.net.host(code);
@@ -134,10 +141,13 @@ $('btn-join').onclick = () => {
   if (code.length !== 5) { $('menu-status').textContent = 'Enter the 5-letter room code.'; return; }
   localStorage.setItem('bb-name', myName());
   S.mode = 'guest';
+  S.net?.close();
   S.net = new Net();
   wireNet(S.net);
   S.net.join(code);
   $('menu-status').textContent = `Joining ${code}…`;
+  $('btn-join').disabled = true;
+  setTimeout(() => { $('btn-join').disabled = false; }, 4000);
 };
 
 $('btn-copy').onclick = async () => {
@@ -163,18 +173,29 @@ $('btn-rematch').onclick = () => {
 
 // ---------------------------------------------------------------- networking
 function wireNet(net) {
+  const status = (msg) => { $(net.isHost ? 'lobby-status' : 'menu-status').textContent = msg; };
   net.on('ready', () => { $('lobby-status').textContent = 'Waiting for your opponent to join…'; })
+    .on('status', (msg) => { if (S.net === net) status(msg); })
+    .on('open-timeout', () => {
+      if (S.net === net && S.phase === 'lobby') $('lobby-status').textContent =
+        'A player tried to join, but a direct connection could not be opened (one of the networks blocks '
+        + 'peer-to-peer). Still waiting: they can press Join again, or try the same Wi-Fi or a phone hotspot.';
+    })
     .on('connected', () => {
       if (net.isHost) $('lobby-status').textContent = 'Opponent connected!';
       else net.send({ t: 'hello', name: myName() });
     })
     .on('message', onMessage)
     .on('closed', () => {
+      if (S.net !== net) return;
       if (S.phase === 'play' || S.phase === 'over') { feed('Opponent left the match.'); setTimeout(toMenu, 1800); }
+      else if (net.isHost && S.phase === 'lobby') $('lobby-status').textContent = 'Waiting for your opponent to join…';
     })
     .on('error', (msg) => {
+      if (S.net !== net) return;
       $('menu-status').textContent = msg;
       $('lobby-status').textContent = msg;
+      $('btn-join').disabled = false;
     });
 }
 

@@ -41,6 +41,7 @@ pthreads (runs inside the game; the HUD shows live serial vs parallel relight ti
 | 2026-12-21 | Branch + folder created, design written (docs/DESIGN.md) |
 | 2026-12-21 | Engine done: serial / OpenMP (A) / pthreads (B) lighting + serial/OpenMP explosions. `make test`: 445/445 pass (results/correctness.txt) |
 | 2026-12-21 | `make bench` (bench/run_all.sh, 24 s): results/summary_E*.csv, raw_E*.csv, bench_log.txt, hardware.txt |
+| 2026-12-21 | Lobby fix (net.js/main.js): host drops half-open joins instead of reporting the room full; 12 s open timeout; guest retries with backoff; readable errors; invite link `?room=` auto-joins. No TURN server yet: networks that block peer-to-peer still cannot connect (needs a TURN account, e.g. Metered or Cloudflare). |
 | 2026-12-21 | Deployed: https://blockbrawl.vercel.app (Vercel project blockbrawl, `cd game && vercel --prod`). Live check: COOP/COEP headers present, threaded engine loads, 2-tab match via invite link `?room=CODE` works |
 | 2026-12-21 | plot.py -> figures/e1..e7 + results/tables.md |
 | 2026-12-21 | `make wasm` (threaded + single-thread fallback) -> game/public/engine/. Game written and tested in browser: practice vs bot, 2-tab PeerJS multiplayer (edits, TNT chain, hits all sync; block+light hashes identical on both peers), Parallel Lab 2.59x at 8 Web Workers, verified byte-identical (results/browser_lab.txt) |
